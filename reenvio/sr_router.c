@@ -78,6 +78,52 @@ void sr_handle_ip_packet(struct sr_instance *sr,
   * - Sino, verificar TTL, ARP y reenviar si corresponde (puede necesitar una solicitud ARP y esperar la respuesta)
   * - No olvide imprimir los mensajes de depuración
   */
+  sr_ip_hdr *cabezal = (sr_ip_hdr*) packet;
+  uint32_t ip_src = cabezal->ip_src;
+  uint32_t ip_dst = cabezal->ip_dst;
+  sr_if* hay_interfaz = (sr_get_interface_given_ip(sr, ip_dst));
+
+  sr_rt* iter = (sr->routing_table);
+  
+  while (iter != NULL){
+    in_addr addr = iter->dest & iter->mask;
+    if (addr == ip_dst){
+      break;
+    }
+
+  }
+
+  if (hay_interfaz == 0 && iter == NULL){
+    printf("no tengo la interfaz");
+    sr_send_icmp_error_packet(net_unreachable, ...);
+    return;
+
+  } else if (hay_interfaz != 0){
+     if (cabezal->ip_tos == 8){//esta mal, es con ip_p
+      //falta implementar
+      mandar_ICMP_reply();
+     }
+    
+  } else {
+    uint8_t TTL = cabezal->ip_ttl;
+    uint8_t TTL_act = TTL - 1;
+
+    if (TTL_act == 0){
+      mandar_ICMP_time_exceed();
+      return;
+    } else {
+      cabezal->ip_ttl = TTL_act;
+      cabezal->ip_sum = ip_cksum(cabezal, cabezal->ip_hl);
+      // cuando la ip del proximo router gw esta en la cache
+      if (sr_arpcache_lookup(sr->cache, iter->gw) != NULL){
+        enviar_paquete_a_router();
+        //hay que hacer un nuevo cabezal cambiando sus campos
+      }else{
+        
+      }
+    }
+  }
+
 
 }
 
