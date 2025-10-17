@@ -33,7 +33,8 @@ void sr_arp_request_send(struct sr_instance *sr, uint32_t ip) {
   struct *sr_if interfaz = ip_a_interfaz(ip);
 
   // Crear un paquete con suficiente espacio para el header Ethernet y ARP
-  uint8_t *paquete = (uint8_t *) malloc(sizeof(sr_ethernet_hdr_t) + sizeof(sr_arp_hdr_t));
+  int largo_paquete = sizeof(sr_ethernet_hdr_t) + sizeof(sr_arp_hdr_t);
+  uint8_t *paquete = (uint8_t *) malloc(largo_paquete);
 
   // El paquete empieza con el header Ethernet
   // sizeof(sr_ethernet_hdr_t) bytes después debe estar el heder ARP
@@ -43,7 +44,7 @@ void sr_arp_request_send(struct sr_instance *sr, uint32_t ip) {
   // Cargar cabezal Ethernet
 
   // El tipo Ethernet del paquete es ARP
-  ethernet_hdr->ether_type = sr_ethertype.ethertype_arp;
+  ethernet_hdr->ether_type = htons(sr_ethertype.ethertype_arp);
   // La dirección Ethernet de origen es la de la interfaz por la que se debe mandar el paquete
   memcpy(ethernet_hdr->ether_shost, interfaz->addr, ETHER_ADDR_LEN * sizeof(unsigned char));
   // La dirección Ethernet de destino es broadcast:
@@ -55,17 +56,20 @@ void sr_arp_request_send(struct sr_instance *sr, uint32_t ip) {
   // Cargar cabezal ARP
 
   // El paquete ARP usa Ethernet
-  arp_hdr->ar_hdr = sr_arp_hrd_fmt.arp_hrd_ethernet;
+  arp_hdr->ar_hdr = htons(sr_arp_hrd_fmt.arp_hrd_ethernet);
   // La dirección que se busca es de tipo IPv4
-  arp_hdr->ar_pro = sr_ethertype.ethertype_ip;
+  arp_hdr->ar_pro = htons(sr_ethertype.ethertype_ip);
   // Las direcciones Ethernet tienen ETHER_ADDR_LEN bytes
-  arp_hdr->ar_hln = ETHER_ADDR_LEN;
+  arp_hdr->ar_hln = htons(ETHER_ADDR_LEN);
   // Las direcciones IPv4 tienen 4 bytes
-  arp_hdr->ar_pln = 4;
+  arp_hdr->ar_pln = htons(4);
   // El paquete es un ARP request
-  arp_hdr->ar_op = sr_arp_opcode.arp_op_request;
+  arp_hdr->ar_op = htons(sr_arp_opcode.arp_op_request);
   // Copiar la dirección Ethernet origen
   memcpy(arp_hdr->ar_sha, ethernet_hdr->ether_shost, ETHER_ADDR_LEN * sizeof(unsigned char));
+  // Copiar la dirección Ethernet destino
+  for (int i = 0; i < ETHER_ADDR_LEN, i++)
+    arp_hdr->tha[i] =  0xFF;
   // El paquete se envía con IP origen igual al de la interfaz
   arp_hdr->ar_sip = interfaz->ip;
   // El paquete va hacia la dirección ip.
@@ -76,7 +80,7 @@ void sr_arp_request_send(struct sr_instance *sr, uint32_t ip) {
   print_hdr_arp(arp_hdr);
 
   // Enviar paquete
-  sr_send_packet(sr, paquete, sizeof(sr_ethernet_hdr_t) + sizeof(sr_arp_hdr_t), interfaz->name);
+  sr_send_packet(sr, paquete, largo_paquete, interfaz->name);
   
   printf("$$$ -> Send ARP request processing complete.\n");
 }
