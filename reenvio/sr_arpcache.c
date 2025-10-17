@@ -97,6 +97,22 @@ void sr_arp_request_send(struct sr_instance *sr, uint32_t ip) {
 */
 void handle_arpreq(struct sr_instance *sr, struct sr_arpreq *req) {
     /* COLOQUE SU CÓDIGO AQUÍ */
+    time_t now;
+    time(&now); 
+    // Si pasó más de un segundo
+    if (difftime(now, req->sent) >= 1.0) {
+        
+        //si no se mando mas de 5 veces se manda denuevo y se actualizan los parametros
+        if (req->times_sent < 5 ){
+
+            sr_arp_request_send(sr, req->ip);
+            req->times_sent++;
+            req->sent = 0;
+        } else {
+            host_unreachable(sr, req);      // envía ICMP a los paquetes pendientes
+            sr_arpreq_destroy(sr->sr_arpcache, req); //destruye la solicitud
+        }
+    }
 }
 
 /* Envía un mensaje ICMP host unreachable a los emisores de los paquetes esperando en la cola de una solicitud ARP */
