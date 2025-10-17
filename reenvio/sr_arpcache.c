@@ -122,6 +122,29 @@ void handle_arpreq(struct sr_instance *sr, struct sr_arpreq *req) {
 /* Envía un mensaje ICMP host unreachable a los emisores de los paquetes esperando en la cola de una solicitud ARP */
 void host_unreachable(struct sr_instance *sr, struct sr_arpreq *req) {
     /* COLOQUE SU CÓDIGO AQUÍ */
+
+    //tomamos los paquetes que estan en la cola
+    struct sr_packet *packet = req->packets;
+    
+    //para todos los paquetes envio el mensaje de error
+    while (packet != NULL) {
+
+        //tomo el header ip del paquete (sacando el header de ethernet)
+        sr_ip_hdr_t *ip_hdr = (sr_ip_hdr_t *)(packet->buf + sizeof(sr_ethernet_hdr_t));
+        
+        //tomo la ip de donde vino el paquete
+        uint32_t dst_ip = ip_hdr->ip_src;
+        
+        //mando el paquete con los datos. El tipo es 3 y el codigo es 1
+        sr_send_icmp_error_packet(3,
+                              1,
+                              *sr,
+                              dst_ip,
+                              *ip_hdr);
+        
+
+        packet = packet->next;
+    } 
 }
 
 /* NO DEBERÍA TENER QUE MODIFICAR EL CÓDIGO A PARTIR DE AQUÍ. */
