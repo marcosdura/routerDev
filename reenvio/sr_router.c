@@ -78,7 +78,7 @@ void sr_handle_ip_packet(struct sr_instance *sr,
   * - Sino, verificar TTL, ARP y reenviar si corresponde (puede necesitar una solicitud ARP y esperar la respuesta)
   * - No olvide imprimir los mensajes de depuración
   */
-  sr_ip_hdr *cabezal = (sr_ip_hdr*) packet;
+  sr_ip_hdr_t *cabezal = (sr_ip_hdr_t*) packet + sizeof(sr_ethernet_hdr_t);
   uint32_t ip_src = cabezal->ip_src;
   uint32_t ip_dst = cabezal->ip_dst;
   sr_if* hay_interfaz = (sr_get_interface_given_ip(sr, ip_dst));
@@ -148,6 +148,39 @@ void sr_handle_arp_packet(struct sr_instance *sr,
   - Si es una ARP reply, agregue el mapeo MAC->IP del emisor a la caché ARP y envíe los paquetes que hayan estado esperando por el ARP reply
   
   */
+  sr_arp_hdr_t *cabezal = (sr_arp_hdr_t*) packet + sizeof(sr_ethernet_hdr_t);
+  //si es request
+  if (cabezal->ar_op == arp_op_request) {
+
+    uint32_t ip_dst = cabezal->ar_tip;
+    //pregunto si tengo la interfaz
+    sr_if* hay_interfaz = (sr_get_interface_given_ip(sr, ip_dst));
+
+    if (hay_interfaz != 0){
+      //intercambio la ip
+      uint32_t aux = cabezal->ar_sip;
+      cabezal->ar_sip = cabezal->ar_tip;
+      cabezal->ar_tip = aux;
+
+      //intercambio source por target
+      memcpy(cabezal->ar_tha, cabezal->ar_sha, ETHER_ADDR_LEN);
+      //actualizo con mi direccion MAC
+      memcpy(cabezal->ar_sha, hay_interfaz->addr, ETHER_ADDR_LEN);
+      cabezal->ar_op = arp_op_reply;
+
+      sr_send_packet(sr, packet, len, interface);
+    }
+  //si es reply
+  } else {
+    //agrego a cache y recibo solicitud para mandar los paquetes
+    sr_arpreq *req = sr_arpcache_insert(sr->sr_arpcache, cabezal->ar_sha, cabezal->ar_sip);
+    sr_packet *iter = (*sr_arpreq) req->packets;
+    //mando los paquetes que estaban en la solicitud
+    while (iter != NULL) {
+      sr_send_packet(sr, iter->buf, iter->len, iter->iface);
+    }
+  }
+  
 }
 
 /* 
