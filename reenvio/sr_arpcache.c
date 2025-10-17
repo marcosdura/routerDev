@@ -24,7 +24,8 @@ void sr_arp_request_send(struct sr_instance *sr, uint32_t ip) {
   * COLOQUE AQÍ SU CÓDIGO
   * SUGERENCIAS: 
   * - Construya el cabezal Ethernet y agregue dirección de destino de broadcast
-  * - Envíe la solicitud ARP desde la interfaz conectada a la subred de la IP cuya MAC se desea conocer
+  * - Envíe la solicitud ARP desde la interfaz conectada a la subred de la IP
+  *   cuya MAC se desea conocer
   * - Agregue la dirección de origen y el tipo de paquete
   * - Construya el cabezal ARP y envíe el paquete
   */
@@ -45,8 +46,10 @@ void sr_arp_request_send(struct sr_instance *sr, uint32_t ip) {
 
   // El tipo Ethernet del paquete es ARP
   ethernet_hdr->ether_type = htons(sr_ethertype.ethertype_arp);
-  // La dirección Ethernet de origen es la de la interfaz por la que se debe mandar el paquete
-  memcpy(ethernet_hdr->ether_shost, interfaz->addr, ETHER_ADDR_LEN * sizeof(unsigned char));
+  // La dirección Ethernet de origen es la de la interfaz por la que se debe
+  // mandar el paquete
+  memcpy(ethernet_hdr->ether_shost, interfaz->addr,
+         ETHER_ADDR_LEN * sizeof(unsigned char));
   // La dirección Ethernet de destino es broadcast:
   // Se debe asignar ethernet_hdr->ether_dhost a que sea todo unos,
   // en cada entrada del arreglo
@@ -66,7 +69,8 @@ void sr_arp_request_send(struct sr_instance *sr, uint32_t ip) {
   // El paquete es un ARP request
   arp_hdr->ar_op = htons(sr_arp_opcode.arp_op_request);
   // Copiar la dirección Ethernet origen
-  memcpy(arp_hdr->ar_sha, ethernet_hdr->ether_shost, ETHER_ADDR_LEN * sizeof(unsigned char));
+  memcpy(arp_hdr->ar_sha, ethernet_hdr->ether_shost,
+         ETHER_ADDR_LEN * sizeof(unsigned char));
   // Copiar la dirección Ethernet destino
   for (int i = 0; i < ETHER_ADDR_LEN, i++)
     arp_hdr->tha[i] =  0xFF;
