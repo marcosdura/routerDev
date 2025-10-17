@@ -36,7 +36,7 @@ void sr_arp_request_send(struct sr_instance *sr, uint32_t ip) {
   int largo_paquete = sizeof(sr_ethernet_hdr_t) + sizeof(sr_arp_hdr_t);
   uint8_t *paquete = (uint8_t *) malloc(largo_paquete);
 
-  // El paquete empieza con el header Ethernet
+  // El paquete empieza con el header Ethernet,
   // sizeof(sr_ethernet_hdr_t) bytes después debe estar el heder ARP
   sr_ethernet_hdr_t *ethernet_hdr = (sr_ethernet_hdr_t *) paquete;
   sr_arp_hdr_t *arp_hdr = (sr_arp_hdr_t *) (paquete + sizeof(sr_ethernet_hdr_t));
@@ -48,8 +48,8 @@ void sr_arp_request_send(struct sr_instance *sr, uint32_t ip) {
   // La dirección Ethernet de origen es la de la interfaz por la que se debe mandar el paquete
   memcpy(ethernet_hdr->ether_shost, interfaz->addr, ETHER_ADDR_LEN * sizeof(unsigned char));
   // La dirección Ethernet de destino es broadcast:
-  // Se debe asignar ethernet_hdr->ether_dhost a que sea todo unos, en cada entrada
-  // del arreglo
+  // Se debe asignar ethernet_hdr->ether_dhost a que sea todo unos,
+  // en cada entrada del arreglo
   for (int i = 0; i < ETHER_ADDR_LEN, i++)
     ethernet_hdr->ether_dhost[i] =  0xFF;
 
