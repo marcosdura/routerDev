@@ -209,15 +209,15 @@ void sr_handle_arp_packet(struct sr_instance *sr,
   
   */
   sr_arp_hdr_t *cabezal = (sr_arp_hdr_t*) packet + sizeof(sr_ethernet_hdr_t);
-  // si es request
+  /* si es request */
   if (ntohl(cabezal->ar_op) == arp_op_request) {
 
     uint32_t ip_dst = ntohl(cabezal->ar_tip);
-    //pregunto si tengo la interfaz
+    /* pregunto si tengo la interfaz */
     struct sr_if* hay_interfaz = sr_get_interface_given_ip(sr, ip_dst);
 
     if (hay_interfaz != 0){
-      //intercambio la ip
+      /* intercambio la ip */
       uint32_t aux = ntohl(cabezal->ar_sip);
       cabezal->ar_sip = cabezal->ar_tip;
       cabezal->ar_tip = aux;
@@ -232,10 +232,10 @@ void sr_handle_arp_packet(struct sr_instance *sr,
     }
   /*si es reply*/
   } else {
-    //agrego a cache y recibo solicitud para mandar los paquetes
+    /* agrego a cache y recibo solicitud para mandar los paquetes */
     struct sr_arpreq *req = sr_arpcache_insert(&sr->cache, cabezal->ar_sha, cabezal->ar_sip);
     struct sr_packet *iter = (struct sr_packet *) req->packets;
-    //mando los paquetes que estaban en la solicitud
+    /* mando los paquetes que estaban en la solicitud */
     while (iter != NULL) {
       sr_send_packet(sr, iter->buf, iter->len, iter->iface);
     }
