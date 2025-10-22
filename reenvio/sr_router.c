@@ -81,6 +81,7 @@ struct sr_rt *buscar_ip_en_tabla(struct sr_rt *rt, uint32_t ip_dst) {
   return entrada_rt;
 }
 
+
 void sr_handle_ip_packet(struct sr_instance *sr,
         uint8_t *packet /* lent */,
         unsigned int len,
@@ -98,7 +99,10 @@ void sr_handle_ip_packet(struct sr_instance *sr,
   * - Sino, si es para mí, verificar si es un paquete ICMP echo request y responder con un echo reply 
   * - Sino, verificar TTL, ARP y reenviar si corresponde (puede necesitar una solicitud ARP y esperar la respuesta)
   * - No olvide imprimir los mensajes de depuración
-  */
+  
+
+
+  
   sr_ip_hdr_t *cabezal = (sr_ip_hdr_t*) packet + sizeof(sr_ethernet_hdr_t);
   uint32_t ip_src = ntohl(cabezal->ip_src);
   uint32_t ip_dst = ntohl(cabezal->ip_dst);
@@ -138,6 +142,8 @@ void sr_handle_ip_packet(struct sr_instance *sr,
       }
     }
   }
+  */
+  
 
 
 }
