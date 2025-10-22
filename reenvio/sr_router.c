@@ -218,7 +218,7 @@ void sr_handle_arp_packet(struct sr_instance *sr,
   */
   sr_arp_hdr_t *cabezal = (sr_arp_hdr_t*) (packet + sizeof(sr_ethernet_hdr_t));
   /* si es request */
-  if (ntohl(cabezal->ar_op) == arp_op_request) {
+  if (ntohs(cabezal->ar_op) == arp_op_request) {
 
     uint32_t ip_dst = ntohl(cabezal->ar_tip);
     /* pregunto si tengo la interfaz */
@@ -234,7 +234,7 @@ void sr_handle_arp_packet(struct sr_instance *sr,
       memcpy(cabezal->ar_tha, cabezal->ar_sha, ETHER_ADDR_LEN);
       /*actualizo con mi direccion MAC*/
       memcpy(cabezal->ar_sha, hay_interfaz->addr, ETHER_ADDR_LEN);
-      cabezal->ar_op = htnol(arp_op_reply);
+      cabezal->ar_op = htons(arp_op_replys);
 
       sr_send_packet(sr, packet, len, interface);
     }
