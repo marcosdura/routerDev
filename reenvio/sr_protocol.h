@@ -177,7 +177,7 @@ struct sr_arp_hdr
     unsigned char   ar_hln;             /* length of hardware address   */
     unsigned char   ar_pln;             /* length of protocol address   */
     unsigned short  ar_op;              /* ARP opcode (command)         */
-    unsigned char   [ETHER_ADDR_LEN];   /* sender hardware address      */
+    unsigned char   ar_sha[ETHER_ADDR_LEN];   /* sender hardware address      */
     uint32_t        ar_sip;             /* sender IP address            */
     unsigned char   ar_tha[ETHER_ADDR_LEN];   /* target hardware address      */
     uint32_t        ar_tip;             /* target IP address            */

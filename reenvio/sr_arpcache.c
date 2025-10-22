@@ -31,7 +31,8 @@ void sr_arp_request_send(struct sr_instance *sr, uint32_t ip) {
   */
 
   // Obtener la interfaz por la que se va a enviar el paquete
-  struct *sr_if interfaz = buscar_ip_en_tabla(sr->rt, ip);
+  struct *sr_rt entrada_rt = buscar_ip_en_tabla(sr->rt, ip);
+  struct *sr_if interfaz = sr_get_interface(sr, entrada_rt->interface);
 
   // Crear un paquete con suficiente espacio para el header Ethernet y ARP
   int largo_paquete = sizeof(sr_ethernet_hdr_t) + sizeof(sr_arp_hdr_t);
@@ -133,7 +134,7 @@ void host_unreachable(struct sr_instance *sr, struct sr_arpreq *req) {
         sr_ip_hdr_t *ip_hdr = (sr_ip_hdr_t *)(packet->buf + sizeof(sr_ethernet_hdr_t));
         
         //tomo la ip de donde vino el paquete
-        uint32_t dst_ip = ip_hdr->ip_src;
+        uint32_t dst_ip = ntohl(ip_hdr->ip_src);
         
         //mando el paquete con los datos. El tipo es 3 y el codigo es 1
         sr_send_icmp_error_packet(3,
