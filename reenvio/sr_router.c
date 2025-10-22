@@ -226,7 +226,7 @@ void sr_handle_arp_packet(struct sr_instance *sr,
 
     if (hay_interfaz != 0){
       /* intercambio la ip */
-      uint32_t aux = ntohl(cabezal->ar_sip);
+      uint32_t aux = cabezal->ar_sip;
       cabezal->ar_sip = cabezal->ar_tip;
       cabezal->ar_tip = aux;
 
@@ -234,7 +234,7 @@ void sr_handle_arp_packet(struct sr_instance *sr,
       memcpy(cabezal->ar_tha, cabezal->ar_sha, ETHER_ADDR_LEN);
       /*actualizo con mi direccion MAC*/
       memcpy(cabezal->ar_sha, hay_interfaz->addr, ETHER_ADDR_LEN);
-      cabezal->ar_op = arp_op_reply;
+      cabezal->ar_op = htnol(arp_op_reply);
 
       sr_send_packet(sr, packet, len, interface);
     }
