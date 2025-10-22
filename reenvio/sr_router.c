@@ -60,6 +60,24 @@ void sr_send_icmp_error_packet(uint8_t type,
 
 } /* -- sr_send_icmp_error_packet -- */
 
+sr_rt *buscar_ip_en_tabla(sr_rt *rt, uint32_t ip_dst) {
+  // entrada_rt representa la entrada de la tabla de enrutamiento que coincide
+  // con ip_dst y tiene el prefijo más largo
+  sr_rt* entrada_rt = NULL;
+  
+  for (sr_rt* iter = rt; iter != NULL; iter = iter->next) {
+    // ip_dst coincide con la ip de la entrada iter de la tabla?
+    int coinciden = (iter->dest & iter->mask) == (ip_dst & iter->mask);
+    // Coincide con más bits que entrada_rt?
+    int tiene_prefijo_mas_largo = entrada_rt == NULL || entrada_rt->mask < iter->mask;
+
+    if (coinciden && tiene_prefijo_mas_largo)
+      entrada_rt = iter;
+  }
+
+  return entrada_rt;
+}
+
 void sr_handle_ip_packet(struct sr_instance *sr,
         uint8_t *packet /* lent */,
         unsigned int len,
@@ -79,21 +97,15 @@ void sr_handle_ip_packet(struct sr_instance *sr,
   * - No olvide imprimir los mensajes de depuración
   */
   sr_ip_hdr_t *cabezal = (sr_ip_hdr_t*) packet + sizeof(sr_ethernet_hdr_t);
-  uint32_t ip_src = cabezal->ip_src;
-  uint32_t ip_dst = cabezal->ip_dst;
-  sr_if* hay_interfaz = (sr_get_interface_given_ip(sr, ip_dst));
+  uint32_t ip_src = ntohl(cabezal->ip_src);
+  uint32_t ip_dst = ntohl(cabezal->ip_dst);
+  sr_if* hay_interfaz = sr_get_interface_given_ip(sr, ip_dst);
 
-  sr_rt* iter = (sr->routing_table);
-  
-  while (iter != NULL){
-    in_addr addr = iter->dest & iter->mask;
-    if (addr == ip_dst){
-      break;
-    }
+  // entrada_rt representa la entrada de la tabla de enrutamiento que coincide
+  // con ip_dst y tiene el prefijo más largo
+  sr_rt* entrada_rt = buscar_ip_en_tabla(sr->routing_table, ip_dst);
 
-  }
-
-  if (hay_interfaz == 0 && iter == NULL){
+  if (hay_interfaz == 0 && entrada_rt == NULL){
     printf("no tengo la interfaz");
     sr_send_icmp_error_packet(net_unreachable, ...);
     return;
@@ -115,7 +127,7 @@ void sr_handle_ip_packet(struct sr_instance *sr,
       cabezal->ip_ttl = TTL_act;
       cabezal->ip_sum = ip_cksum(cabezal, cabezal->ip_hl);
       // cuando la ip del proximo router gw esta en la cache
-      if (sr_arpcache_lookup(sr->cache, iter->gw) != NULL){
+      if (sr_arpcache_lookup(sr->cache, entrada_rt->gw) != NULL){
         enviar_paquete_a_router();
         //hay que hacer un nuevo cabezal cambiando sus campos
       }else{
@@ -149,16 +161,16 @@ void sr_handle_arp_packet(struct sr_instance *sr,
   
   */
   sr_arp_hdr_t *cabezal = (sr_arp_hdr_t*) packet + sizeof(sr_ethernet_hdr_t);
-  //si es request
-  if (cabezal->ar_op == arp_op_request) {
+  // si es request
+  if (ntohl(cabezal->ar_op) == arp_op_request) {
 
-    uint32_t ip_dst = cabezal->ar_tip;
+    uint32_t ip_dst = ntohl(cabezal->ar_tip);
     //pregunto si tengo la interfaz
-    sr_if* hay_interfaz = (sr_get_interface_given_ip(sr, ip_dst));
+    sr_if* hay_interfaz = sr_get_interface_given_ip(sr, ip_dst);
 
     if (hay_interfaz != 0){
       //intercambio la ip
-      uint32_t aux = cabezal->ar_sip;
+      uint32_t aux = ntohl(cabezal->ar_sip);
       cabezal->ar_sip = cabezal->ar_tip;
       cabezal->ar_tip = aux;
 

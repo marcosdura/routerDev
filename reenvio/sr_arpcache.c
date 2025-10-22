@@ -30,8 +30,8 @@ void sr_arp_request_send(struct sr_instance *sr, uint32_t ip) {
   * - Construya el cabezal ARP y envíe el paquete
   */
 
-  // Obtener la interfaz por la que se va a enviar el header
-  struct *sr_if interfaz = ip_a_interfaz(ip);
+  // Obtener la interfaz por la que se va a enviar el paquete
+  struct *sr_if interfaz = buscar_ip_en_tabla(sr->rt, ip);
 
   // Crear un paquete con suficiente espacio para el header Ethernet y ARP
   int largo_paquete = sizeof(sr_ethernet_hdr_t) + sizeof(sr_arp_hdr_t);
