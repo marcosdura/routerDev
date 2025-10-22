@@ -214,7 +214,7 @@ void sr_handle_arp_packet(struct sr_instance *sr,
   - Si es una ARP reply, agregue el mapeo MAC->IP del emisor a la caché ARP y envíe los paquetes que hayan estado esperando por el ARP reply
   
   */
-  sr_arp_hdr_t *cabezal = (sr_arp_hdr_t*) packet + sizeof(sr_ethernet_hdr_t);
+  sr_arp_hdr_t *cabezal = (sr_arp_hdr_t*) (packet + sizeof(sr_ethernet_hdr_t));
   /* si es request */
   if (ntohl(cabezal->ar_op) == arp_op_request) {
 
