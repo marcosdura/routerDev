@@ -230,6 +230,8 @@ void sr_handle_arp_packet(struct sr_instance *sr,
       cabezal->ar_sip = cabezal->ar_tip;
       cabezal->ar_tip = aux;
 
+      /*actualizo tambien el cabezl ethernet */
+      struct sr_ethernet_hdr *eth_hdr = (struct sr_ethernet_hdr *) packet;
       /*intercambio source por target*/
       memcpy(cabezal->ar_tha, cabezal->ar_sha, ETHER_ADDR_LEN);
       /*actualizo con mi direccion MAC*/
