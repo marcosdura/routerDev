@@ -56,7 +56,52 @@ void sr_send_icmp_error_packet(uint8_t type,
                               uint8_t *ipPacket)
 {
 
-  /* COLOQUE AQUÍ SU CÓDIGO*/
+      /*si el error es tipo 3*/
+      if (type == 3 || type == 11) {
+
+        /*crear un paquete grande*/
+        int largo_paquete = sizeof(sr_icmp_t3_hdr_t);
+        uint8_t *paquete = (uint8_t *) malloc(largo_paquete);
+        
+        /*creo un header icmp tipo 3*/
+        sr_icmp_t3_hdr_t *icmpHdr = (sr_icmp_t3_hdr_t *) paquete;
+
+        /*cargo los datos*/
+        icmpHdr->type = type;
+        icmpHdr->code = code;
+        icmpHdr->unused = 0;
+        icmpHdr->next_mtu = 0;
+        memcpy(icmpHdr->data, ipPacket, ICMP_DATA_SIZE);
+
+        /*calculo el largo y hago el checksum*/
+        int len = sizeof(icmpHdr);
+        uint16_t cksum = icmp3_cksum(icmpHdr, int len);
+        icmpHdr->icmp_sum = cksum;
+      } 
+      else {
+
+        /*crear un paquete grande*/
+        int largo_paquete = sizeof(sr_icmp_hdr_t);
+        uint8_t *paquete = (uint8_t *) malloc(largo_paquete);
+        
+        /*creo un header icmp*/
+        sr_icmp_hdr_t *icmpHdr = (sr_icmp_hdr_t *) paquete;
+
+        /*cargo los datos*/
+        icmpHdr->type = type;
+        icmpHdr->code = code;
+
+        /*calculo el largo y hago el checksum*/
+        int len = sizeof(icmpHdr);
+        uint16_t cksum = icmp_cksum(icmpHdr, int len);
+        icmpHdr->icmp_sum = cksum;
+      }
+
+      /*obtengo la interfaz donde se envia el paquete*/
+      struct *sr_if interfaz = ip_a_interfaz(ipDst);
+
+      /*enviar el paquete*/
+      sr_send_packet(sr , icmpHdr , len , interfaz->name);
 
 } /* -- sr_send_icmp_error_packet -- */
 
@@ -114,8 +159,8 @@ void sr_handle_ip_packet(struct sr_instance *sr,
     return;
 
   } else if (hay_interfaz != 0){
-     if (cabezal->ip_tos == 8){//esta mal, es con ip_p
-      //falta implementar
+     if (cabezal->ip_tos == 8){ /*esta mal, es con ip_p*/
+      /*falta implementar*/
       mandar_ICMP_reply();
      }
     
@@ -132,7 +177,7 @@ void sr_handle_ip_packet(struct sr_instance *sr,
       // cuando la ip del proximo router gw esta en la cache
       if (sr_arpcache_lookup(&sr->cache, entrada_rt->gw.s_addr) != NULL){
         enviar_paquete_a_router();
-        //hay que hacer un nuevo cabezal cambiando sus campos
+        /*hay que hacer un nuevo cabezal cambiando sus campos*/
       }else{
         
       }
@@ -177,15 +222,15 @@ void sr_handle_arp_packet(struct sr_instance *sr,
       cabezal->ar_sip = cabezal->ar_tip;
       cabezal->ar_tip = aux;
 
-      //intercambio source por target
+      /*intercambio source por target*/
       memcpy(cabezal->ar_tha, cabezal->ar_sha, ETHER_ADDR_LEN);
-      //actualizo con mi direccion MAC
+      /*actualizo con mi direccion MAC*/
       memcpy(cabezal->ar_sha, hay_interfaz->addr, ETHER_ADDR_LEN);
       cabezal->ar_op = arp_op_reply;
 
       sr_send_packet(sr, packet, len, interface);
     }
-  //si es reply
+  /*si es reply*/
   } else {
     //agrego a cache y recibo solicitud para mandar los paquetes
     struct sr_arpreq *req = sr_arpcache_insert(&sr->cache, cabezal->ar_sha, cabezal->ar_sip);
