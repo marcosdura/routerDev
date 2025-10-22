@@ -223,7 +223,7 @@ void sr_handle_arp_packet(struct sr_instance *sr,
     uint32_t ip_dst = ntohl(cabezal->ar_tip);
     /* pregunto si tengo la interfaz */
     struct sr_if* hay_interfaz = sr_get_interface_given_ip(sr, ip_dst);
-
+    printf("hola\n");
     if (hay_interfaz != 0){
       /* intercambio la ip */
       uint32_t aux = cabezal->ar_sip;
