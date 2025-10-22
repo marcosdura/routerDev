@@ -66,9 +66,9 @@ void sr_arp_request_send(struct sr_instance *sr, uint32_t ip) {
   /* La dirección que se busca es de tipo IPv4 */
   arp_hdr->ar_pro = htons(ethertype_ip);
   /* Las direcciones Ethernet tienen ETHER_ADDR_LEN bytes */
-  arp_hdr->ar_hln = htons(ETHER_ADDR_LEN);
+  arp_hdr->ar_hln = ETHER_ADDR_LEN;
   /* Las direcciones IPv4 tienen 4 bytes */
-  arp_hdr->ar_pln = htons(4);
+  arp_hdr->ar_pln = 4;
   /* El paquete es un ARP request */
   arp_hdr->ar_op = htons(arp_op_request);
   /* Copiar la dirección Ethernet origen */
@@ -83,8 +83,8 @@ void sr_arp_request_send(struct sr_instance *sr, uint32_t ip) {
   arp_hdr->ar_tip = ip;
 
   /* Imprimir paquete entero */
-  print_hdr_eth(ethernet_hdr);
-  print_hdr_arp(arp_hdr);
+  print_hdr_eth((uint8_t *) ethernet_hdr);
+  print_hdr_arp((uint8_t *) arp_hdr);
 
   /* Enviar paquete */
   sr_send_packet(sr, paquete, largo_paquete, interfaz->name);
@@ -143,7 +143,7 @@ void host_unreachable(struct sr_instance *sr, struct sr_arpreq *req) {
                               1,
                               sr,
                               dst_ip,
-                              ip_hdr);
+                              (uint8_t *) ip_hdr);
         
 
         packet = packet->next;

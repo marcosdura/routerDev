@@ -93,8 +93,8 @@ void sr_send_icmp_error_packet(uint8_t type,
         sr_icmp_t3_hdr_t *icmpHdr = (sr_icmp_t3_hdr_t *) paquete;
 
         /*cargo los datos*/
-        icmpHdr->icmp_type = type;
-        icmpHdr->icmp_code = code;
+        icmpHdr->icmp_type = htons(type);
+        icmpHdr->icmp_code = htons(code);
         icmpHdr->unused = 0;
         icmpHdr->next_mtu = 0;
         memcpy(icmpHdr->data, ipPacket, ICMP_DATA_SIZE);
@@ -102,7 +102,7 @@ void sr_send_icmp_error_packet(uint8_t type,
         /*calculo el largo y hago el checksum*/
         len = sizeof(icmpHdr);
         uint16_t cksum = icmp3_cksum(icmpHdr, len);
-        icmpHdr->icmp_sum = cksum;
+        icmpHdr->icmp_sum = htons(cksum);
 
         /*enviar el paquete*/
         sr_send_packet(sr , (uint8_t *) icmpHdr , len , interfaz->name);
@@ -117,13 +117,13 @@ void sr_send_icmp_error_packet(uint8_t type,
         sr_icmp_hdr_t *icmpHdr = (sr_icmp_hdr_t *) paquete;
 
         /*cargo los datos*/
-        icmpHdr->icmp_type = type;
-        icmpHdr->icmp_code = code;
+        icmpHdr->icmp_type = htons(type);
+        icmpHdr->icmp_code = htons(code);
 
         /*calculo el largo y hago el checksum*/
         len = sizeof(icmpHdr);
         uint16_t cksum = icmp_cksum(icmpHdr, len);
-        icmpHdr->icmp_sum = cksum;
+        icmpHdr->icmp_sum = htons(cksum);
 
         /*enviar el paquete*/
         sr_send_packet(sr , (uint8_t *) icmpHdr , len , interfaz->name);
