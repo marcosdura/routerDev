@@ -138,7 +138,6 @@ void sr_send_icmp_error_packet(uint8_t type,
       }
 
       printf("Enviando paquete ICMP\n");
-      print_hdr_eth(paquete);
       print_hdr_icmp(paquete + sizeof(sr_ethernet_hdr_t));
 
       /*cargo el cabezal ethernet */
