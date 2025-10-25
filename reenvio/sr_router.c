@@ -288,7 +288,7 @@ void sr_handle_arp_packet(struct sr_instance *sr,
 
       /*actualizo  el cabezal ethernet */
       struct sr_ethernet_hdr *eth_hdr = (struct sr_ethernet_hdr *) packet;
-      memcpy(eth_hdr->ether_dhost, cabezal->ar_tha, ETHER_ADDR_LEN);
+      memcpy(eth_hdr->ether_dhost, cabezal->ar_sha, ETHER_ADDR_LEN);
       memcpy(eth_hdr->ether_shost, hay_interfaz->addr, ETHER_ADDR_LEN);
 
       /*intercambio source por target*/
@@ -297,8 +297,8 @@ void sr_handle_arp_packet(struct sr_instance *sr,
       memcpy(cabezal->ar_sha, hay_interfaz->addr, ETHER_ADDR_LEN);
       cabezal->ar_op = htons(arp_op_reply);
       
-      /*printf("--- HEADER ENVIADO: \n");
-      print_hdr_arp((uint8_t *) cabezal);*/
+      printf("ARP reply enviado: \n");
+      print_hdr_arp((uint8_t *) cabezal);
 
       sr_send_packet(sr, packet, len, interface);
     }
