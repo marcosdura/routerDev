@@ -145,11 +145,11 @@ void sr_send_icmp_error_packet(uint8_t type,
       eth_hdr->ether_type = ethertype_ip;
       memcpy(eth_hdr->ether_shost, interfaz->addr, ETHER_ADDR_LEN);
 
-      uint8_t ip_next_hop;
+      uint32_t ip_next_hop;
       if (entrada_rt->gw.s_addr == 0) {
         ip_next_hop = ipDst;
       } else {
-        ip_next_hop = entrada_rt->gw.s_addr;
+        ip_next_hop = ntohl(entrada_rt->gw.s_addr);
       }
 
       uint8_t mac_next_hop[ETHER_ADDR_LEN];

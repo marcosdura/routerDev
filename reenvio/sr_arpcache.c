@@ -80,7 +80,7 @@ void sr_arp_request_send(struct sr_instance *sr, uint32_t ip) {
   /* El paquete se envía con IP origen igual al de la interfaz */
   arp_hdr->ar_sip = interfaz->ip;
   /* El paquete va hacia la dirección ip. */
-  arp_hdr->ar_tip = ip;
+  arp_hdr->ar_tip = htonl(ip);
 
   /* Imprimir paquete entero */
   print_hdr_eth((uint8_t *) ethernet_hdr);
