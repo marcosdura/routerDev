@@ -179,32 +179,8 @@ void sr_handle_ip_packet(struct sr_instance *sr,
 
   if (hay_interfaz == 0 && entrada_rt == NULL){
     printf("no tengo la interfaz");
-    /* ip_p = 1 -> protocolo ICMP*/
-    cabezal->ip_p = 1;
-    uint32_t aux = cabezal->ip_src;
-    cabezal->ip_src = cabezal->ip_dst;
-    cabezal->ip_dst = aux;
-
-    uint8_t mac_next_hop[ETHER_ADDR_LEN];
-    /* no esta la MAC*/
-    if (!buscarEnCache(ip_src, sr, mac_next_hop, packet, len, interface)){
-      return;
-    }
     sr_send_icmp_error_packet(3, 0, sr, cabezal->ip_dst, packet);
-    /*actualizo  el cabezal ethernet */
-    struct sr_ethernet_hdr *eth_hdr = (struct sr_ethernet_hdr *) packet;
-    memcpy(eth_hdr->ether_dhost, MAC_sr, ETHER_ADDR_LEN);
-    /*  que interfaz va ?*/
-    memcpy(eth_hdr->ether_shost, aca iria la interfaz , ETHER_ADDR_LEN);
-
-    sr_icmp_t3_hdr_t *icmp_hdr = (sr_icmp_t3_hdr_t *)(packet + sizeof(sr_ip_hdr_t) + sizeof(sr_ethernet_hdr_t));
-
-    icmp_hdr->icmp_type = 3;
-    icmp_hdr->icmp_code = 0;
-    icmp_hdr->data = "Internet Header + 64 bits of Original Data Datagram";
-    sr_send_packet(sr, packet, len, interface);
     return;
-
   } else if (hay_interfaz != 0){
      if (cabezal->ip_p == 1){ 
       sr_icmp_t3_hdr_t *icmp_hdr = (sr_icmp_t3_hdr_t *)(packet + sizeof(sr_ip_hdr_t)+ sizeof(sr_ethernet_hdr_t));
