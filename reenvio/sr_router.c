@@ -142,9 +142,16 @@ void sr_send_icmp_error_packet(uint8_t type,
       eth_hdr->ether_type = ethertype_ip;
       memcpy(eth_hdr->ether_shost, interfaz->addr, ETHER_ADDR_LEN);
 
+      uint8_t ip_next_hop;
+      if (entrada_rt->gw.s_addr == 0) {
+        ip_next_hop = ipDst;
+      } else {
+        ip_next_hop = entrada_rt->gw.s_addr;
+      }
+
       uint8_t mac_next_hop[ETHER_ADDR_LEN];
       /* no esta la MAC*/
-      if (!buscarEnCache(interfaz->ip, sr, mac_next_hop, paquete, len, interfaz->name)){
+      if (!buscarEnCache(ip_next_hop, sr, mac_next_hop, paquete, len, interfaz->name)){
         return;
       }
       memcpy(eth_hdr->ether_dhost, mac_next_hop, ETHER_ADDR_LEN);
@@ -183,7 +190,8 @@ void sr_handle_ip_packet(struct sr_instance *sr,
     printf("no tengo la interfaz");
     sr_send_icmp_error_packet(3, 0, sr, ip_src, packet);
     return;
-  } else if (hay_interfaz != 0) {
+  }
+  if (hay_interfaz != 0) {
     /* verifico echo request*/
      if (cabezal->ip_p == 1){ 
       sr_icmp_t3_hdr_t *icmp_hdr = (sr_icmp_t3_hdr_t *)(packet + sizeof(sr_ip_hdr_t)+ sizeof(sr_ethernet_hdr_t));
@@ -203,16 +211,24 @@ void sr_handle_ip_packet(struct sr_instance *sr,
     } else {
       cabezal->ip_ttl = TTL_act;
       cabezal->ip_sum = ip_cksum(cabezal, cabezal->ip_hl);
-      /* cuando la ip del proximo router gw esta en la cache */
-      uint8_t mac_next_hop[ETHER_ADDR_LEN];
 
       struct sr_rt *entrada_rt = buscar_ip_en_tabla(sr->routing_table, ip_dst);
       struct sr_if *interfaz = sr_get_interface(sr, entrada_rt->interface);
       memcpy(eHdr->ether_shost, interfaz->addr, ETHER_ADDR_LEN);
 
-      if (!buscarEnCache(entrada_rt->gw.s_addr, sr, mac_next_hop, packet, len, interfaz->name)){
+      uint8_t ip_next_hop;
+      if (entrada_rt->gw.s_addr == 0) {
+        ip_next_hop = ip_dst;
+      } else {
+        ip_next_hop = entrada_rt->gw.s_addr;
+      }
+
+      uint8_t mac_next_hop[ETHER_ADDR_LEN];
+      if (!buscarEnCache(ip_next_hop, sr, mac_next_hop, packet, len, interfaz->name)){
         return;
       }
+
+      /* cuando la ip del proximo router gw esta en la cache */
       memcpy(eHdr->ether_dhost, mac_next_hop, ETHER_ADDR_LEN);
       sr_send_packet(sr, packet, len, interfaz->name);
     }
