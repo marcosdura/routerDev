@@ -179,42 +179,49 @@ void sr_handle_ip_packet(struct sr_instance *sr,
 
   if (hay_interfaz == 0 && entrada_rt == NULL){
     printf("no tengo la interfaz");
-    sr_send_icmp_error_packet(3, 0, sr, cabezal->ip_dst, packet);
+    sr_send_icmp_error_packet(3, 0, sr, cabezal->ip_src, packet);
     return;
+
   } else if (hay_interfaz != 0){
+    /* verifico echo request*/
      if (cabezal->ip_p == 1){ 
       sr_icmp_t3_hdr_t *icmp_hdr = (sr_icmp_t3_hdr_t *)(packet + sizeof(sr_ip_hdr_t)+ sizeof(sr_ethernet_hdr_t));
+
       if (icmp_hdr->icmp_type == 8 && icmp_hdr->icmp_code == 0){
+        /* echo reply*/
+        sr_send_icmp_error_packet(0, 0, sr, cabezal->ip_src, packet);
 
       }
       
-      mandar_ICMP_reply();
-     }
+    }
     
   } else {
     uint8_t TTL = cabezal->ip_ttl;
     uint8_t TTL_act = TTL - 1;
 
     if (TTL_act == 0){
-      mandar_ICMP_time_exceed();
+      sr_send_icmp_error_packet(11, 0, sr, cabezal->ip_src, packet);
       return;
     } else {
       cabezal->ip_ttl = TTL_act;
       cabezal->ip_sum = ip_cksum(cabezal, cabezal->ip_hl);
       /* cuando la ip del proximo router gw esta en la cache */
-      if (sr_arpcache_lookup(&sr->cache, entrada_rt->gw.s_addr) != NULL){
-        enviar_paquete_a_router();
-        /*hay que hacer un nuevo cabezal cambiando sus campos*/
-      }else{
-        
+      uint8_t mac_out[ETHER_ADDR_LEN];
+
+      struct sr_rt *entrada_rt = buscar_ip_en_tabla(sr->routing_table, ipDst);
+      struct sr_if *interfaz = sr_get_interface(sr, entrada_rt->interface);
+      memcpy(eth_dhr->ether_shost, interfaz->addr, ETHER_ADDR_LEN);
+
+      if (!buscarEnCache(cabezal->ip_src, sr, mac_out, packet, len, interfaz->name)){
+        return;
       }
+        memcpy(eth_hdr->ether_dhost, mac_next_hop, ETHER_ADDR_LEN);
+        sr_send_packet(sr, packet, len, interfaz->name);
+        
     }
   }
-  
-  
-
-
 }
+  
 
 /* Gestiona la llegada de un paquete ARP*/
 void sr_handle_arp_packet(struct sr_instance *sr,
