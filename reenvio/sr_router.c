@@ -69,6 +69,24 @@ struct sr_rt *buscar_ip_en_tabla(struct sr_rt *rt, uint32_t ip_dst) {
   return entrada_rt;
 }
 
+
+/* para entender guiarse en el pseudo*/
+int buscarEnCache(uint32_t ip, struct sr_instance *sr, uint8_t mac_out[ETHER_ADDR_LEN], uint8_t *packet, unsigned int packet_len, char *iface){
+  struct sr_arpentry *entry = sr_arpcache_lookup(&sr->cache, ip);
+
+  if (entry) {
+    /* rellena la mac out */
+    memcpy(mac_out, entry->mac, ETHER_ADDR_LEN);
+    /* esto libera la entry*/
+    free(entry);
+    return 1;
+  } 
+  struct sr_arpreq *req = sr_arpcache_queuereq(&sr->cache, ip, packet, packet_len, iface);
+  handle_arpreq(sr, req);
+  return 0;
+
+}
+
 /* Envía un paquete ICMP de error */
 void sr_send_icmp_error_packet(uint8_t type,
                               uint8_t code,
@@ -81,7 +99,7 @@ void sr_send_icmp_error_packet(uint8_t type,
       struct sr_if *interfaz = sr_get_interface(sr, entrada_rt->interface);
 
       int len;
-      uint8_t *paquete;
+      uint8_t *paquete = NULL;
 
       /*si el error es tipo 3*/
       if (type == 3 || type == 11) {
@@ -126,7 +144,7 @@ void sr_send_icmp_error_packet(uint8_t type,
 
       uint8_t mac_next_hop[ETHER_ADDR_LEN];
       /* no esta la MAC*/
-      if (!buscarEnCache(interfaz->ip, ipDst, mac_next_hop, paquete, len, interfaz->name)){
+      if (!buscarEnCache(interfaz->ip, sr, mac_next_hop, paquete, len, interfaz->name)){
         return;
       }
       memcpy(eth_hdr->ether_dhost, mac_next_hop, ETHER_ADDR_LEN);
@@ -134,22 +152,6 @@ void sr_send_icmp_error_packet(uint8_t type,
       sr_send_packet(sr, paquete, len, interfaz->name);
 } /* -- sr_send_icmp_error_packet -- */
 
-/* para entender guiarse en el pseudo*/
-bool buscarEnCache(uint32_t ip, struct sr_instance *sr, uint8_t mac_out[ETHER_ADDR_LEN], uint8_t *packet, unsigned int packet_len, char *iface){
-  sr_arpentry *entry = sr_arpcache_lookup(sr->cache, ip);
-
-  if (entry) {
-    /* rellena la mac out */
-    memcpy(mac_out, entry->mac, ETHER_ADDR_LEN);
-    /* esto libera la entry*/
-    free(entry);
-    return true;
-  } 
-  struct sr_arpreq *req = sr_arpcache_queuered(sr->cache, ip, packet, packet_len, iface)
-  handle_arpreq(sr, req);
-  return false;
-
-}
 void sr_handle_ip_packet(struct sr_instance *sr,
         uint8_t *packet /* lent */,
         unsigned int len,
@@ -177,47 +179,42 @@ void sr_handle_ip_packet(struct sr_instance *sr,
      con ip_dst y tiene el prefijo más largo */
   struct sr_rt* entrada_rt = buscar_ip_en_tabla(sr->routing_table, ip_dst);
 
-  if (hay_interfaz == 0 && entrada_rt == NULL){
+  if (hay_interfaz == 0 && entrada_rt == NULL) {
     printf("no tengo la interfaz");
-    sr_send_icmp_error_packet(3, 0, sr, cabezal->ip_src, packet);
+    sr_send_icmp_error_packet(3, 0, sr, ip_src, packet);
     return;
-
-  } else if (hay_interfaz != 0){
+  } else if (hay_interfaz != 0) {
     /* verifico echo request*/
      if (cabezal->ip_p == 1){ 
       sr_icmp_t3_hdr_t *icmp_hdr = (sr_icmp_t3_hdr_t *)(packet + sizeof(sr_ip_hdr_t)+ sizeof(sr_ethernet_hdr_t));
 
       if (icmp_hdr->icmp_type == 8 && icmp_hdr->icmp_code == 0){
         /* echo reply*/
-        sr_send_icmp_error_packet(0, 0, sr, cabezal->ip_src, packet);
-
+        sr_send_icmp_error_packet(0, 0, sr, ip_src, packet);
       }
-      
     }
-    
   } else {
     uint8_t TTL = cabezal->ip_ttl;
     uint8_t TTL_act = TTL - 1;
 
     if (TTL_act == 0){
-      sr_send_icmp_error_packet(11, 0, sr, cabezal->ip_src, packet);
+      sr_send_icmp_error_packet(11, 0, sr, ip_src, packet);
       return;
     } else {
       cabezal->ip_ttl = TTL_act;
       cabezal->ip_sum = ip_cksum(cabezal, cabezal->ip_hl);
       /* cuando la ip del proximo router gw esta en la cache */
-      uint8_t mac_out[ETHER_ADDR_LEN];
+      uint8_t mac_next_hop[ETHER_ADDR_LEN];
 
-      struct sr_rt *entrada_rt = buscar_ip_en_tabla(sr->routing_table, ipDst);
+      struct sr_rt *entrada_rt = buscar_ip_en_tabla(sr->routing_table, ip_dst);
       struct sr_if *interfaz = sr_get_interface(sr, entrada_rt->interface);
-      memcpy(eth_dhr->ether_shost, interfaz->addr, ETHER_ADDR_LEN);
+      memcpy(eHdr->ether_shost, interfaz->addr, ETHER_ADDR_LEN);
 
-      if (!buscarEnCache(cabezal->ip_src, sr, mac_out, packet, len, interfaz->name)){
+      if (!buscarEnCache(entrada_rt->gw.s_addr, sr, mac_next_hop, packet, len, interfaz->name)){
         return;
       }
-        memcpy(eth_hdr->ether_dhost, mac_next_hop, ETHER_ADDR_LEN);
-        sr_send_packet(sr, packet, len, interfaz->name);
-        
+      memcpy(eHdr->ether_dhost, mac_next_hop, ETHER_ADDR_LEN);
+      sr_send_packet(sr, packet, len, interfaz->name);
     }
   }
 }
