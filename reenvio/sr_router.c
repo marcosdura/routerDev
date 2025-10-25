@@ -313,7 +313,7 @@ void sr_handle_arp_packet(struct sr_instance *sr,
     /* mando los paquetes que estaban en la solicitud */
     while (iter != NULL) {
       uint8_t *paquete = iter->buf;
-      sr_ethernet_hdr_t eth_hdr = (sr_ethernet_hdr_t) paquete;
+      sr_ethernet_hdr_t *eth_hdr = (sr_ethernet_hdr_t *) paquete;
       memcpy(eth_hdr->ether_dhost, cabezal->ar_sha, ETHER_ADDR_LEN);
 
       sr_send_packet(sr, paquete, iter->len, iter->iface);
