@@ -236,7 +236,7 @@ void sr_handle_ip_packet(struct sr_instance *sr,
 
       printf("Hay que reenviar el paquete\n");
       printf("Nuevo paquete:\n");
-      print_hdr_ip(cabezal);
+      print_hdr_ip((uint8_t *) cabezal);
 
       uint8_t mac_next_hop[ETHER_ADDR_LEN];
       if (!buscarEnCache(ip_next_hop, sr, mac_next_hop, packet, len, interfaz->name)){
