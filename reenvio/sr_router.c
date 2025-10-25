@@ -318,7 +318,7 @@ void sr_handle_arp_packet(struct sr_instance *sr,
 
       sr_send_packet(sr, paquete, iter->len, iter->iface);
     }
-    arpreq_destroy(req);
+    sr_arpreq_destroy(req);
   }
   
 }
