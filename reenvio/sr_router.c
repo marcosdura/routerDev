@@ -118,7 +118,7 @@ void sr_send_icmp_error_packet(uint8_t type,
         memcpy(icmpHdr->data, ipPacket, ICMP_DATA_SIZE);
 
         /*calculo el largo y hago el checksum*/
-        uint16_t cksum = icmp3_cksum(icmpHdr, len);
+        uint16_t cksum = icmp3_cksum(icmpHdr, sizeof(sr_icmp_t3_hdr_t));
         icmpHdr->icmp_sum = htons(cksum);
       } else {
         /*crear un paquete grande*/
@@ -133,7 +133,7 @@ void sr_send_icmp_error_packet(uint8_t type,
         icmpHdr->icmp_code = htons(code);
 
         /*calculo el largo y hago el checksum*/
-        uint16_t cksum = icmp_cksum(icmpHdr, len);
+        uint16_t cksum = icmp_cksum(icmpHdr, sizeof(sr_icmp_hdr_t));
         icmpHdr->icmp_sum = htons(cksum);
       }
 
