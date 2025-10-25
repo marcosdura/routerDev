@@ -56,9 +56,9 @@ struct sr_rt *buscar_ip_en_tabla(struct sr_rt *rt, uint32_t ip_dst) {
   
   while (iter != NULL) {
     /* ip_dst coincide con la ip de la entrada iter de la tabla? */
-    int coinciden = (iter->dest.s_addr & iter->mask.s_addr) == (ip_dst & iter->mask.s_addr);
+    int coinciden = (ntohl(iter->dest.s_addr) & ntohl(iter->mask.s_addr)) == (ip_dst & ntohl(iter->mask.s_addr));
     /* Coincide con más bits que entrada_rt? */
-    int tiene_prefijo_mas_largo = entrada_rt == NULL || entrada_rt->mask.s_addr < iter->mask.s_addr;
+    int tiene_prefijo_mas_largo = entrada_rt == NULL || ntohl(entrada_rt->mask.s_addr) < ntohl(iter->mask.s_addr);
 
     if (coinciden && tiene_prefijo_mas_largo)
       entrada_rt = iter;
@@ -288,7 +288,7 @@ void sr_handle_arp_packet(struct sr_instance *sr,
 
       /*actualizo  el cabezal ethernet */
       struct sr_ethernet_hdr *eth_hdr = (struct sr_ethernet_hdr *) packet;
-      memcpy(eth_hdr->ether_dhost, cabezal->ar_sha, ETHER_ADDR_LEN);
+      memcpy(eth_hdr->ether_dhost, cabezal->ar_tha, ETHER_ADDR_LEN);
       memcpy(eth_hdr->ether_shost, hay_interfaz->addr, ETHER_ADDR_LEN);
 
       /*intercambio source por target*/
@@ -297,8 +297,8 @@ void sr_handle_arp_packet(struct sr_instance *sr,
       memcpy(cabezal->ar_sha, hay_interfaz->addr, ETHER_ADDR_LEN);
       cabezal->ar_op = htons(arp_op_reply);
       
-      printf("ARP reply enviado: \n");
-      print_hdr_arp((uint8_t *) cabezal);
+      /*printf("--- HEADER ENVIADO: \n");
+      print_hdr_arp((uint8_t *) cabezal);*/
 
       sr_send_packet(sr, packet, len, interface);
     }
