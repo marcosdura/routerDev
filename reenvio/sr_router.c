@@ -105,7 +105,7 @@ void sr_send_icmp_error_packet(uint8_t type,
       if (type == 3 || type == 11) {
         /*crear un paquete grande*/
         len = sizeof(sr_ethernet_hdr_t) + sizeof(sr_icmp_t3_hdr_t);
-        uint8_t *paquete = (uint8_t *) malloc(len);
+        paquete = (uint8_t *) malloc(len);
         
         /*creo un header icmp tipo 3*/
         sr_icmp_t3_hdr_t *icmpHdr = (sr_icmp_t3_hdr_t *) (paquete + sizeof(sr_ethernet_hdr_t));
@@ -123,7 +123,7 @@ void sr_send_icmp_error_packet(uint8_t type,
       } else {
         /*crear un paquete grande*/
         len = sizeof(sr_ethernet_hdr_t) + sizeof(sr_icmp_hdr_t);
-        uint8_t *paquete = (uint8_t *) malloc(len);
+        paquete = (uint8_t *) malloc(len);
         
         /*creo un header icmp*/
         sr_icmp_hdr_t *icmpHdr = (sr_icmp_hdr_t *) (paquete + sizeof(sr_ethernet_hdr_t));
