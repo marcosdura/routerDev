@@ -137,6 +137,9 @@ void sr_send_icmp_error_packet(uint8_t type,
         icmpHdr->icmp_sum = htons(cksum);
       }
 
+      printf("Enviando paquete ICMP\n");
+      print_hdr_icmp(paquete + sizeof(sr_ethernet_hdr_t));
+
       /*cargo el cabezal ethernet */
       struct sr_ethernet_hdr *eth_hdr = (struct sr_ethernet_hdr *) paquete;
       eth_hdr->ether_type = ethertype_ip;
@@ -167,6 +170,10 @@ void sr_handle_ip_packet(struct sr_instance *sr,
         char *interface /* lent */,
         sr_ethernet_hdr_t *eHdr) {
 
+  /* Imprimo el cabezal IP */
+  printf("*** -> It is an IP packet. Print IP header.\n");
+  print_hdr_ip(packet + sizeof(sr_ethernet_hdr_t));
+
   /* 
   * COLOQUE ASÍ SU CÓDIGO
   * SUGERENCIAS: 
@@ -187,16 +194,19 @@ void sr_handle_ip_packet(struct sr_instance *sr,
   struct sr_rt* entrada_rt = buscar_ip_en_tabla(sr->routing_table, ip_dst);
 
   if (hay_interfaz == 0 && entrada_rt == NULL) {
-    printf("no tengo la interfaz");
+    printf("no tengo la interfaz y entrada_rt es NULL\n");
     sr_send_icmp_error_packet(3, 0, sr, ip_src, packet);
     return;
   }
   if (hay_interfaz != 0) {
+    printf("Es un paquete para mí!!\n");
     /* verifico echo request*/
      if (cabezal->ip_p == 1){ 
+      printf("Es ICMP\n");
       sr_icmp_t3_hdr_t *icmp_hdr = (sr_icmp_t3_hdr_t *)(packet + sizeof(sr_ip_hdr_t)+ sizeof(sr_ethernet_hdr_t));
 
       if (icmp_hdr->icmp_type == 8 && icmp_hdr->icmp_code == 0){
+        printf("Es echo request\n");
         /* echo reply*/
         sr_send_icmp_error_packet(0, 0, sr, ip_src, packet);
       }
@@ -222,6 +232,10 @@ void sr_handle_ip_packet(struct sr_instance *sr,
       } else {
         ip_next_hop = entrada_rt->gw.s_addr;
       }
+
+      printf("Hay que reenviar el paquete\n");
+      printf("Nuevo paquete:\n");
+      print_hdr_ip(cabezal);
 
       uint8_t mac_next_hop[ETHER_ADDR_LEN];
       if (!buscarEnCache(ip_next_hop, sr, mac_next_hop, packet, len, interfaz->name)){
