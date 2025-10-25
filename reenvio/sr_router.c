@@ -226,7 +226,7 @@ void sr_handle_ip_packet(struct sr_instance *sr,
       struct sr_if *interfaz = sr_get_interface(sr, entrada_rt->interface);
       memcpy(eHdr->ether_shost, interfaz->addr, ETHER_ADDR_LEN);
 
-      uint8_t ip_next_hop;
+      uint32_t ip_next_hop;
       if (entrada_rt->gw.s_addr == 0) {
         ip_next_hop = ip_dst;
       } else {
