@@ -188,7 +188,7 @@ void sr_handle_ip_packet(struct sr_instance *sr,
   sr_ip_hdr_t *cabezal = (sr_ip_hdr_t*) (packet + sizeof(sr_ethernet_hdr_t));
   uint32_t ip_src = ntohl(cabezal->ip_src);
   uint32_t ip_dst = ntohl(cabezal->ip_dst);
-  struct sr_if* hay_interfaz = sr_get_interface_given_ip(sr, ip_dst);
+  struct sr_if* hay_interfaz = sr_get_interface_given_ip(sr, htonl(ip_dst));
 
   /*entrada_rt representa la entrada de la tabla de enrutamiento que coincide
      con ip_dst y tiene el prefijo más largo */
@@ -231,7 +231,7 @@ void sr_handle_ip_packet(struct sr_instance *sr,
       if (entrada_rt->gw.s_addr == 0) {
         ip_next_hop = ip_dst;
       } else {
-        ip_next_hop = entrada_rt->gw.s_addr;
+        ip_next_hop = ntohl(entrada_rt->gw.s_addr);
       }
 
       printf("Hay que reenviar el paquete\n");
