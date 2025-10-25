@@ -190,14 +190,14 @@ void sr_handle_ip_packet(struct sr_instance *sr,
     if (!buscarEnCache(ip_src, sr, mac_next_hop, packet, len, interface)){
       return;
     }
-    
+    sr_send_icmp_error_packet(3, 0, sr, cabezal->ip_dst, packet);
     /*actualizo  el cabezal ethernet */
     struct sr_ethernet_hdr *eth_hdr = (struct sr_ethernet_hdr *) packet;
     memcpy(eth_hdr->ether_dhost, MAC_sr, ETHER_ADDR_LEN);
     /*  que interfaz va ?*/
     memcpy(eth_hdr->ether_shost, aca iria la interfaz , ETHER_ADDR_LEN);
 
-    sr_icmp_t3_hdr_t *icmp_hdr = (sr_icmp_t3_hdr_t *)(packet + sizeof(sr_ip_hdr_t));
+    sr_icmp_t3_hdr_t *icmp_hdr = (sr_icmp_t3_hdr_t *)(packet + sizeof(sr_ip_hdr_t) + sizeof(sr_ethernet_hdr_t));
 
     icmp_hdr->icmp_type = 3;
     icmp_hdr->icmp_code = 0;
@@ -206,8 +206,12 @@ void sr_handle_ip_packet(struct sr_instance *sr,
     return;
 
   } else if (hay_interfaz != 0){
-     if (cabezal->ip_tos == 8){ /*esta mal, es con ip_p*/
-      falta implementar*
+     if (cabezal->ip_p == 1){ 
+      sr_icmp_t3_hdr_t *icmp_hdr = (sr_icmp_t3_hdr_t *)(packet + sizeof(sr_ip_hdr_t)+ sizeof(sr_ethernet_hdr_t));
+      if (icmp_hdr->icmp_type == 8 && icmp_hdr->icmp_code == 0){
+
+      }
+      
       mandar_ICMP_reply();
      }
     
