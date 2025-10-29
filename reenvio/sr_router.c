@@ -160,7 +160,8 @@ void sr_send_icmp_error_packet(uint8_t type,
 
       /*cargo el cabezal ethernet */
       struct sr_ethernet_hdr *eth_hdr = (struct sr_ethernet_hdr *) paquete;
-      eth_hdr->ether_type = ethertype_ip;
+      eth_hdr->ether_type = htons(ethertype_ip);
+      printf("%d\n", eth_hdr->ether_type);
       memcpy(eth_hdr->ether_shost, interfaz->addr, ETHER_ADDR_LEN);
 
       uint32_t ip_next_hop;
