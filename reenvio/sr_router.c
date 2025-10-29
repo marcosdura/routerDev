@@ -126,7 +126,7 @@ void sr_send_icmp_error_packet(uint8_t type,
         paquete = (uint8_t *) malloc(len);
         
         /*creo un header icmp*/
-        sr_icmp_hdr_t *icmpHdr = (sr_icmp_hdr_t *) (paquete + sizeof(sr_ethernet_hdr_t));
+        sr_icmp_hdr_t *icmpHdr = (sr_icmp_hdr_t *) (paquete + sizeof(sr_ethernet_hdr_t) + sizeof(sr_ip_hdr_t));
 
         /*cargo los datos*/
         icmpHdr->icmp_type = htons(type);
@@ -136,10 +136,15 @@ void sr_send_icmp_error_packet(uint8_t type,
         uint16_t cksum = icmp_cksum(icmpHdr, sizeof(sr_icmp_hdr_t));
         icmpHdr->icmp_sum = htons(cksum);
       }
+
+      printf("Enviando paquete ICMP\n");
+
       /* creo un header ip */
       sr_ip_hdr_t *ipHdr = (sr_ip_hdr_t *) (paquete + sizeof(sr_ethernet_hdr_t));
       
-      /* cargo datos */
+      /* cargo datos ip */
+      ipHdr->ip_v = 4;
+      ipHdr->ip_hl = 5;
       ipHdr->ip_tos = 0;
       ipHdr->ip_p = 1;
       ipHdr->ip_src = interfaz->ip;
@@ -150,8 +155,8 @@ void sr_send_icmp_error_packet(uint8_t type,
       ipHdr->ip_len = htons(len - sizeof(sr_ethernet_hdr_t));
       ipHdr->ip_sum = htons(ip_cksum(ipHdr, sizeof(sr_ip_hdr_t)));
 
-      printf("Enviando paquete ICMP\n");
-      print_hdr_icmp(paquete + sizeof(sr_ethernet_hdr_t));
+      print_hdr_ip(paquete + sizeof(sr_ethernet_hdr_t));
+      print_hdr_icmp(paquete + sizeof(sr_ethernet_hdr_t) + sizeof(sr_ip_hdr_t));
 
       /*cargo el cabezal ethernet */
       struct sr_ethernet_hdr *eth_hdr = (struct sr_ethernet_hdr *) paquete;
