@@ -139,20 +139,16 @@ void sr_send_icmp_error_packet(uint8_t type,
       /* creo un header ip */
       sr_ip_hdr_t *ipHdr = (sr_ip_hdr_t *) (paquete + sizeof(sr_ethernet_hdr_t));
       
-      
       /* cargo datos */
-
       ipHdr->ip_tos = 0;
       ipHdr->ip_p = 1;
       ipHdr->ip_src = interfaz->ip;
-      ipHdr->ip_dst = ipDst;
+      ipHdr->ip_dst = htonl(ipDst);
       ipHdr->ip_ttl = 64;
-      ipHdr->ip_off = IP_DF;
+      ipHdr->ip_off = htons(IP_DF);
       ipHdr->ip_id = 12345;
-      ipHdr->ip_len = len;
-      ipHdr->ip_sum = ip_cksum(ipHdr, ipHdr->ip_len);
-
-
+      ipHdr->ip_len = htons(len - sizeof(sr_ethernet_hdr_t));
+      ipHdr->ip_sum = htons(ip_cksum(ipHdr, sizeof(sr_ip_hdr_t)));
 
       printf("Enviando paquete ICMP\n");
       print_hdr_icmp(paquete + sizeof(sr_ethernet_hdr_t));
