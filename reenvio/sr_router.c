@@ -222,7 +222,7 @@ void sr_handle_ip_packet(struct sr_instance *sr,
     /* verifico echo request*/
      if (cabezal->ip_p == 1){ 
       printf("Es ICMP\n");
-      sr_icmp_t3_hdr_t *icmp_hdr = (sr_icmp_t3_hdr_t *)(packet + sizeof(sr_ip_hdr_t)+ sizeof(sr_ethernet_hdr_t));
+      sr_icmp_t3_hdr_t *icmp_hdr = (sr_icmp_t3_hdr_t *) (packet + sizeof(sr_ip_hdr_t) + sizeof(sr_ethernet_hdr_t));
 
       if (icmp_hdr->icmp_type == 8 && icmp_hdr->icmp_code == 0){
         printf("Es echo request\n");
@@ -239,7 +239,7 @@ void sr_handle_ip_packet(struct sr_instance *sr,
       return;
     } else {
       cabezal->ip_ttl = TTL_act;
-      cabezal->ip_sum = htons(ip_cksum(cabezal, cabezal->ip_hl));
+      cabezal->ip_sum = htons(ip_cksum(cabezal, sizeof(sr_ip_hdr_t)));
 
       struct sr_rt *entrada_rt = buscar_ip_en_tabla(sr->routing_table, ip_dst);
       struct sr_if *interfaz = sr_get_interface(sr, entrada_rt->interface);
