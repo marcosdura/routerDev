@@ -323,8 +323,10 @@ void sr_handle_arp_packet(struct sr_instance *sr,
   } else {
     /* agrego a cache y recibo solicitud para mandar los paquetes */
     struct sr_arpreq *req = sr_arpcache_insert(&sr->cache, cabezal->ar_sha, ntohl(cabezal->ar_sip));
-    if (req == NULL)
+    if (req == NULL) {
       printf("ERROR: req == NULL");
+      return;
+    }
 
     printf("Enviando todos los paquetes en la cola\n");
     struct sr_packet *iter = (struct sr_packet *) req->packets;
@@ -337,6 +339,7 @@ void sr_handle_arp_packet(struct sr_instance *sr,
       printf("Enviando paquete:\n");
       print_hdr_eth(paquete);
       sr_send_packet(sr, paquete, iter->len, iter->iface);
+      iter = iter->next;
     }
     printf("Todos los paquetes enviados\n");
     sr_arpreq_destroy(&sr->cache, req);
