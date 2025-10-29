@@ -30,7 +30,7 @@ uint32_t ip_cksum (sr_ip_hdr_t *ipHdr, int len) {
     return calcChksum;
 }
 
-uint32_t icmp_cksum (sr_icmp_hdr_t *icmpHdr, int len) {
+uint16_t icmp_cksum (sr_icmp_hdr_t *icmpHdr, int len) {
     uint16_t currChksum, calcChksum;
 
     currChksum = icmpHdr->icmp_sum; 
