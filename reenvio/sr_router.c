@@ -111,8 +111,8 @@ void sr_send_icmp_error_packet(uint8_t type,
         sr_icmp_t3_hdr_t *icmpHdr = (sr_icmp_t3_hdr_t *) (paquete + sizeof(sr_ethernet_hdr_t) + sizeof(sr_ip_hdr_t));
 
         /*cargo los datos*/
-        icmpHdr->icmp_type = htons(type);
-        icmpHdr->icmp_code = htons(code);
+        icmpHdr->icmp_type = type;
+        icmpHdr->icmp_code = code;
         icmpHdr->unused = 0;
         icmpHdr->next_mtu = 0;
         memcpy(icmpHdr->data, ipPacket, ICMP_DATA_SIZE);
@@ -129,8 +129,8 @@ void sr_send_icmp_error_packet(uint8_t type,
         sr_icmp_hdr_t *icmpHdr = (sr_icmp_hdr_t *) (paquete + sizeof(sr_ethernet_hdr_t) + sizeof(sr_ip_hdr_t));
 
         /*cargo los datos*/
-        icmpHdr->icmp_type = htons(type);
-        icmpHdr->icmp_code = htons(code);
+        icmpHdr->icmp_type = type;
+        icmpHdr->icmp_code = code;
 
         /*calculo el largo y hago el checksum*/
         uint16_t cksum = icmp_cksum(icmpHdr, sizeof(sr_icmp_hdr_t));
