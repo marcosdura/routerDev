@@ -334,8 +334,11 @@ void sr_handle_arp_packet(struct sr_instance *sr,
       sr_ethernet_hdr_t *eth_hdr = (sr_ethernet_hdr_t *) paquete;
       memcpy(eth_hdr->ether_dhost, cabezal->ar_sha, ETHER_ADDR_LEN);
 
+      printf("Enviando paquete:\n");
+      print_hdr_eth(paquete);
       sr_send_packet(sr, paquete, iter->len, iter->iface);
     }
+    printf("Todos los paquetes enviados\n");
     sr_arpreq_destroy(&sr->cache, req);
   }
   
