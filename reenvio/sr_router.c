@@ -136,7 +136,7 @@ void sr_send_icmp_error_packet(uint8_t type,
         uint16_t cksum = icmp_cksum(icmpHdr, sizeof(sr_icmp_hdr_t) + 4);
         icmpHdr->icmp_sum = htons(cksum);*/
         
-        icmpHdr->icmp_type = 0;  // echo reply
+        icmpHdr->icmp_type = 0;  /*echo reply*/ 
         icmpHdr->icmp_code = 0;
         icmpHdr->icmp_sum = 0;
 
