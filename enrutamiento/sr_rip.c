@@ -90,8 +90,84 @@ int sr_rip_update_route(struct sr_instance* sr,
      *  -  0: no se realizaron cambios.
      *
      */
+    int res;
+    
+    unit32_t metrica_recibida = rte->metric;
+    unit32_t next_hop_recibido = rte->next_hop;
+    unit32_t ip_destino = rte->ip;
+    unit32_t mask_recibida = rte->mask;
 
-    return 0;
+    //busco en la rt
+    struct sr_rt entrada = buscar_ip_en_tabla(sr->routing_table, ip_destino);
+
+    //Si la métrica anunciada es >= 16
+    if (metrica_recibida >= 16) {
+        /*Si ya existe una ruta coincidente aprendida desde el mismo vecino, marca la ruta
+          como inválida, pone métrica a INFINITY y fija el tiempo de garbage collection.*/
+        if ((entrada != NULL) && (entrada->learned_from == src_ip)) {
+            rt->valid = 0;
+            rt->metric = 16;
+            rt->garbage_collection_time = 40;
+
+            res = 1;
+        }
+    }
+
+    struct sr_if* interfaz = sr_get_interface(*sr, in_ifname);
+    unit32_t metrica_calculada = metrica_recibida + interfaz->cost;
+
+    // Si la ruta no existe
+    if (entry == NULL) {
+        //agrego una entrada
+        void sr_add_rt_entry(sr,
+                             ip_destino,            /* destino */
+                             src_ip,                /* next-hop */ //debe ser la del router por letra
+                             mask_recibida,         /* máscara */
+                             in_ifname,             /* nombre de interfaz */
+                             metrica_calculada,     /* métrica RIP */
+                             0,                     /* etiqueta de ruta */
+                             src_ip,                /* IP vecino origen */
+                             time(NULL),            /* timestamp última actualización */
+                             1,                     /* 1 si no expiró por timeout, 0 si expiró */
+                             40);                   /* tiempo para medir en garbage collection */
+        res = 1;
+    } 
+      // Si la entrada existe pero está inválida
+      else if ((entry != NULL) && (entry->valid == 0)) {
+        entry->valid = 1;
+        entry->metric = metrica_calculada;
+        entry->learned_from = src_ip;
+        entry->gw = src_ip;
+        entry->interface = in_ifname;
+        entry->last_updated = time(NULL);
+
+        res = 1;
+    } 
+      // Si la entrada fue aprendida del mismo vecino
+      else if ((entry != NULL) && (entry->learned_from == src_ip)) {
+        entry->gw = src_ip;
+        entry->metric = metrica_actualizada;
+        entry->last_updated = time(NULL);
+
+        res = 1;
+    }
+      //Si la entrada viene de otro origen
+      else if ((entry != NULL) && (entry->learned_from != src_ip)) {
+        // Reemplaza la ruta si la nueva métrica es mejor
+        if (entry->metric > metrica_calculada) {
+            entry->gw = src_ip;
+            //?deberia actualizar el timestamp?
+            res = 1;
+        }
+        // Si la métrica es igual y el next-hop coincide, refresca la entrada
+        if ((entry->metric == metrica_calculada) && (entry->gw == next_hop_recibido)) {
+            entry->last_updated = time(NULL);
+
+            res = 0;
+        }
+    }
+
+    return res;
 }
 
 void sr_handle_rip_packet(struct sr_instance* sr,
@@ -387,6 +463,14 @@ void* sr_rip_timeout_manager(void* arg) {
         - Se debe usar el mutex rip_metadata_lock para proteger el acceso concurrente
           a la tabla de enrutamiento.
     */
+    struct sr_rt* tabla_enrut = sr->routing_table;
+
+   while(1) {
+    struct sr_rt* tabla_enrut = sr->routing_table;
+
+    sleep(1);
+   }
+
     return NULL;
 }
 
