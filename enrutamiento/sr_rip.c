@@ -475,7 +475,9 @@ void* sr_rip_timeout_manager(void* arg) {
 
    while(1) {
     struct sr_rt* tabla_enrut = sr->routing_table;
-
+    while (tabla_enrut != NULL && tabla_enrut->learned_from != 0){
+        
+    }
     sleep(1);
    }
 
