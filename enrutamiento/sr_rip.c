@@ -250,6 +250,7 @@ void* sr_rip_send_requests(void* arg) {
     struct sr_instance* sr = arg;
     struct sr_if* interface = sr->if_list;
     // Se envia un Request RIP por cada interfaz:
+    while (interface != NULL){
         /* Reservar buffer para paquete completo con cabecera Ethernet */
         
         /* Construir cabecera Ethernet */
@@ -268,7 +269,7 @@ void* sr_rip_send_requests(void* arg) {
         /* Calcular checksums */
         
         /* Enviar paquete */
-        
+    }
     return NULL;
 }
 
