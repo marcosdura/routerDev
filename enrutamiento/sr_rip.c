@@ -103,16 +103,42 @@ void sr_handle_rip_packet(struct sr_instance* sr,
                           const char* in_ifname)
 {
     sr_rip_packet_t* rip_packet = (struct sr_rip_packet_t*)(packet + rip_off);
+    sr_ip_hdr_t* ip_hdr = (struct sr_ip_hdr_t*)(packet + ip_off);
 
     /* Validar paquete RIP */
 
     /* Si es un RIP_COMMAND_REQUEST, enviar respuesta por la interfaz donde llegó, se sugiere usar función auxiliar sr_rip_send_response */
+    sr_if* interfaz = sr_get_interface(sr, in_ifname);
 
+    if (rip_packet->command == 1){
+        /* es esa ip? */
+        sr_rip_send_response(sr, interfaz, ip_hdr->ip_src);
+        
+    }
     /* Si no es un REQUEST, entonces es un RIP_COMMAND_RESPONSE. En caso que no sea un REQUEST o RESPONSE no pasa la validación. */
-    
+    else if (rip_packet->command == 2){
     /* Procesar entries en el paquete de RESPONSE que llegó, se sugiere usar función auxiliar sr_rip_update_route */
+        int num_entries = (rip_len - 4) / sizeof(sr_rip_entry_t);
+        int i = 0;
+        int huboCambio = 0;
+        /* seria num entries o num entries + 1?*/
+        while (i < num_entries){
+            huboCambio = ( huboCambio || sr_rip_update_route(sr, &rip_packet->entries[i], ip_hdr->ip_src ,in_ifname) );
+            i++;
+        }
 
+    
     /* Si hubo un cambio en la tabla, generar triggered update e imprimir tabla */
+        if (huboCambio == 1){
+            struct sr_if* iface = sr->if_list;
+            while (iface != NULL){
+
+                sr_rip_send_response(sr, iface, RIP_IP);
+                sr_print_routing_table(sr);
+                iface = iface->next;
+            }
+        }
+    }
 }
 
 void sr_rip_send_response(struct sr_instance* sr, struct sr_if* interface, uint32_t ipDst) {
