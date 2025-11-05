@@ -15,7 +15,7 @@
 /*
 	Envía una solicitud ARP.
 */
-void sr_arp_request_send(struct sr_instance *sr, uint32_t ip, char* iface) {
+void sr_arp_request_send(struct sr_instance *sr, uint32_t ip) {
 
 
   printf("$$$ -> Send ARP request.\n");
@@ -24,10 +24,69 @@ void sr_arp_request_send(struct sr_instance *sr, uint32_t ip, char* iface) {
   * COLOQUE AQÍ SU CÓDIGO
   * SUGERENCIAS: 
   * - Construya el cabezal Ethernet y agregue dirección de destino de broadcast
-  * - Envíe la solicitud ARP desde la interfaz pasada por parámetro, correspondiente a la conectada a la subred de la IP cuya MAC se desea conocer
+  * - Envíe la solicitud ARP desde la interfaz conectada a la subred de la IP
+  *   cuya MAC se desea conocer
   * - Agregue la dirección de origen y el tipo de paquete
   * - Construya el cabezal ARP y envíe el paquete
   */
+
+  /* Obtener la interfaz por la que se va a enviar el paquete */
+  struct sr_rt *entrada_rt = buscar_ip_en_tabla(sr->routing_table, ip);
+  struct sr_if *interfaz = sr_get_interface(sr, entrada_rt->interface);
+
+  /* Crear un paquete con suficiente espacio para el header Ethernet y ARP */
+  int largo_paquete = sizeof(sr_ethernet_hdr_t) + sizeof(sr_arp_hdr_t);
+  uint8_t *paquete = (uint8_t *) malloc(largo_paquete);
+
+  /* El paquete empieza con el header Ethernet,
+     sizeof(sr_ethernet_hdr_t) bytes después debe estar el heder ARP */
+  sr_ethernet_hdr_t *ethernet_hdr = (sr_ethernet_hdr_t *) paquete;
+  sr_arp_hdr_t *arp_hdr = (sr_arp_hdr_t *) (paquete + sizeof(sr_ethernet_hdr_t));
+  
+  /* Cargar cabezal Ethernet */
+
+  /* El tipo Ethernet del paquete es ARP */
+  ethernet_hdr->ether_type = htons(ethertype_arp);
+  /* La dirección Ethernet de origen es la de la interfaz por la que se debe
+     mandar el paquete */
+  memcpy(ethernet_hdr->ether_shost, interfaz->addr,
+         ETHER_ADDR_LEN * sizeof(unsigned char));
+  /* La dirección Ethernet de destino es broadcast:
+     Se debe asignar ethernet_hdr->ether_dhost a que sea todo unos,
+     en cada entrada del arreglo */
+  int i;
+  for (i = 0; i < ETHER_ADDR_LEN; i++)
+    ethernet_hdr->ether_dhost[i] =  0xFF;
+
+  /* Cargar cabezal ARP */
+
+  /* El paquete ARP usa Ethernet */
+  arp_hdr->ar_hrd = htons(arp_hrd_ethernet);
+  /* La dirección que se busca es de tipo IPv4 */
+  arp_hdr->ar_pro = htons(ethertype_ip);
+  /* Las direcciones Ethernet tienen ETHER_ADDR_LEN bytes */
+  arp_hdr->ar_hln = ETHER_ADDR_LEN;
+  /* Las direcciones IPv4 tienen 4 bytes */
+  arp_hdr->ar_pln = 4;
+  /* El paquete es un ARP request */
+  arp_hdr->ar_op = htons(arp_op_request);
+  /* Copiar la dirección Ethernet origen */
+  memcpy(arp_hdr->ar_sha, ethernet_hdr->ether_shost,
+         ETHER_ADDR_LEN * sizeof(unsigned char));
+  /* Copiar la dirección Ethernet destino */
+  for (i = 0; i < ETHER_ADDR_LEN; i++)
+    arp_hdr->ar_tha[i] =  0xFF;
+  /* El paquete se envía con IP origen igual al de la interfaz */
+  arp_hdr->ar_sip = interfaz->ip;
+  /* El paquete va hacia la dirección ip. */
+  arp_hdr->ar_tip = htonl(ip);
+
+  /* Imprimir paquete entero */
+  print_hdr_eth((uint8_t *) ethernet_hdr);
+  print_hdr_arp((uint8_t *) arp_hdr);
+
+  /* Enviar paquete */
+  sr_send_packet(sr, paquete, largo_paquete, interfaz->name);
   
   printf("$$$ -> Send ARP request processing complete.\n");
 }
@@ -44,11 +103,50 @@ void sr_arp_request_send(struct sr_instance *sr, uint32_t ip, char* iface) {
 */
 void handle_arpreq(struct sr_instance *sr, struct sr_arpreq *req) {
     /* COLOQUE SU CÓDIGO AQUÍ */
+    time_t now;
+    time(&now); 
+    /* Si pasó más de un segundo */
+    if (difftime(now, req->sent) >= 1.0) {
+        
+        /* si no se mando mas de 5 veces se manda denuevo y se actualizan los parametros */
+        if (req->times_sent < 5 ){
+
+            sr_arp_request_send(sr, req->ip);
+            req->times_sent++;
+            req->sent = 0;
+        } else {
+            host_unreachable(sr, req); /* envía ICMP a los paquetes pendientes */
+            sr_arpreq_destroy(&sr->cache, req); /* destruye la solicitud */
+        }
+    }
 }
 
 /* Envía un mensaje ICMP host unreachable a los emisores de los paquetes esperando en la cola de una solicitud ARP */
 void host_unreachable(struct sr_instance *sr, struct sr_arpreq *req) {
     /* COLOQUE SU CÓDIGO AQUÍ */
+
+    /* tomamos los paquetes que estan en la cola */
+    struct sr_packet *packet = req->packets;
+    
+    /* para todos los paquetes envio el mensaje de error */
+    while (packet != NULL) {
+
+        /* tomo el header ip del paquete (sacando el header de ethernet) */
+        sr_ip_hdr_t *ip_hdr = (sr_ip_hdr_t *)(packet->buf + sizeof(sr_ethernet_hdr_t));
+        
+        /* tomo la ip de donde vino el paquete */
+        uint32_t dst_ip = ntohl(ip_hdr->ip_src);
+        
+        /* mando el paquete con los datos. El tipo es 3 y el codigo es 1 */
+        sr_send_icmp_error_packet(3,
+                              1,
+                              sr,
+                              dst_ip,
+                              (uint8_t *) ip_hdr);
+        
+
+        packet = packet->next;
+    } 
 }
 
 /* NO DEBERÍA TENER QUE MODIFICAR EL CÓDIGO A PARTIR DE AQUÍ. */
