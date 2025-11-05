@@ -328,6 +328,17 @@ void* sr_rip_periodic_advertisement(void* arg) {
         utilizando la dirección de multicast definida (RIP_IP).
         Esto implementa el envío periódico de rutas (anuncios no solicitados) en RIPv2.
     */
+    sleep(RIP_ADVERT_INTERVAL_SEC);
+    while (1) {
+        struct sr_if* interfaz = sr->if_list;
+        while (interfaz != NULL){
+            sr_rip_send_response(sr, interfaz, RIP_IP);
+            interfaz = interfaz->next;
+        }
+        sleep(RIP_ADVERT_INTERVAL_SEC);
+
+    }
+    
     return NULL;
 }
 
