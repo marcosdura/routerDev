@@ -122,11 +122,10 @@ void sr_handle_rip_packet(struct sr_instance* sr,
         int i = 0;
         int huboCambio = 0;
         /* seria num entries o num entries + 1?*/
-        while (i < num_entries){
+        while (i < num_entries) {
             huboCambio = ( huboCambio || sr_rip_update_route(sr, &rip_packet->entries[i], ip_hdr->ip_src ,in_ifname) );
             i++;
         }
-
     
     /* Si hubo un cambio en la tabla, generar triggered update e imprimir tabla */
         if (huboCambio == 1){
@@ -309,6 +308,7 @@ void* sr_rip_send_requests(void* arg) {
         sr_send_packet(sr, paquete, len, interfaz->name);
         free(paquete);
     }
+
     return NULL;
 }
 
