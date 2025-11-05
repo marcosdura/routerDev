@@ -257,7 +257,7 @@ void sr_handle_ip_packet(struct sr_instance *sr,
       return;
     } else {
       cabezal->ip_ttl = TTL_act;
-      cabezal->ip_sum = htons(ip_cksum(cabezal, sizeof(sr_ip_hdr_t)));
+      cabezal->ip_sum = ip_cksum(cabezal, sizeof(sr_ip_hdr_t));
 
       struct sr_rt *entrada_rt = buscar_ip_en_tabla(sr->routing_table, ip_dst);
       struct sr_if *interfaz = sr_get_interface(sr, entrada_rt->interface);
