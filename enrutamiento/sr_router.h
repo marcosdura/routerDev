@@ -75,6 +75,8 @@ int sr_read_from_server(struct sr_instance* );
 /* -- sr_router.c -- */
 void sr_init(struct sr_instance* );
 void sr_handlepacket(struct sr_instance* , uint8_t * , unsigned int , char* );
+struct sr_rt *buscar_ip_en_tabla(struct sr_rt *rt, uint32_t ip_dst);
+int buscarEnCache(uint32_t ip, struct sr_instance *sr, uint8_t mac_out[ETHER_ADDR_LEN], uint8_t *packet, unsigned int packet_len, char *iface);
 void sr_handle_arp_packet(struct sr_instance*, uint8_t *, unsigned int, uint8_t *, uint8_t *, char *, sr_ethernet_hdr_t *);
 void sr_handle_ip_packet(struct sr_instance*, uint8_t *, unsigned int, uint8_t *, uint8_t *, char *, sr_ethernet_hdr_t *);
 void sr_send_icmp_error_packet(uint8_t, uint8_t, struct sr_instance*, uint32_t, uint8_t*);

@@ -102,36 +102,35 @@ void sr_handle_rip_packet(struct sr_instance* sr,
                           unsigned int rip_len,
                           const char* in_ifname)
 {
-    sr_rip_packet_t* rip_packet = (struct sr_rip_packet_t*)(packet + rip_off);
-    sr_ip_hdr_t* ip_hdr = (struct sr_ip_hdr_t*)(packet + ip_off);
+    sr_rip_packet_t* rip_packet = (struct sr_rip_packet_t*) (packet + rip_off);
+    sr_ip_hdr_t* ip_hdr = (sr_ip_hdr_t *) (packet + ip_off);
 
     /* Validar paquete RIP */
 
     /* Si es un RIP_COMMAND_REQUEST, enviar respuesta por la interfaz donde llegó, se sugiere usar función auxiliar sr_rip_send_response */
-    sr_if* interfaz = sr_get_interface(sr, in_ifname);
+    struct sr_if* interfaz = sr_get_interface(sr, in_ifname);
 
     if (rip_packet->command == 1){
         /* es esa ip? */
-        sr_rip_send_response(sr, interfaz, ip_hdr->ip_src);
+        sr_rip_send_response(sr, interfaz, ntohl(ip_hdr->ip_src));
         
     }
     /* Si no es un REQUEST, entonces es un RIP_COMMAND_RESPONSE. En caso que no sea un REQUEST o RESPONSE no pasa la validación. */
-    else if (rip_packet->command == 2){
-    /* Procesar entries en el paquete de RESPONSE que llegó, se sugiere usar función auxiliar sr_rip_update_route */
+    else if (rip_packet->command == 2) {
+        /* Procesar entries en el paquete de RESPONSE que llegó, se sugiere usar función auxiliar sr_rip_update_route */
         int num_entries = (rip_len - 4) / sizeof(sr_rip_entry_t);
         int i = 0;
         int huboCambio = 0;
         /* seria num entries o num entries + 1?*/
         while (i < num_entries) {
-            huboCambio = ( huboCambio || sr_rip_update_route(sr, &rip_packet->entries[i], ip_hdr->ip_src ,in_ifname) );
+            huboCambio = ( huboCambio || sr_rip_update_route(sr, &rip_packet->entries[i], ip_hdr->ip_src /* Cambiar a host? */,in_ifname) );
             i++;
         }
     
-    /* Si hubo un cambio en la tabla, generar triggered update e imprimir tabla */
+        /* Si hubo un cambio en la tabla, generar triggered update e imprimir tabla */
         if (huboCambio == 1){
             struct sr_if* iface = sr->if_list;
-            while (iface != NULL){
-
+            while (iface != NULL) {
                 sr_rip_send_response(sr, iface, RIP_IP);
                 sr_print_routing_table(sr);
                 iface = iface->next;
@@ -146,8 +145,8 @@ void sr_rip_send_response(struct sr_instance* sr, struct sr_if* interfaz, uint32
 
     /* Calcular la cantidad de entradas de la tabla RIP necesarias */
     int routing_table_length = 0;
-    for (sr_rt iter = sr; sr != NULL; iter++) {
-        if (sr->valid)
+    for (struct sr_rt *iter = sr->routing_table; iter != NULL; iter++) {
+        if (iter->valid)
             routing_table_length++;
     }
 
@@ -170,14 +169,14 @@ void sr_rip_send_response(struct sr_instance* sr, struct sr_if* interfaz, uint32
     ip_hdr->ip_off = htons(IP_DF);
     ip_hdr->ip_id = 12345;
     ip_hdr->ip_len = htons(len - sizeof(sr_ethernet_hdr_t));
-    ip_hdr->ip_sum = ip_cksum(ipHdr, sizeof(sr_ip_hdr_t));
+    ip_hdr->ip_sum = ip_cksum(ip_hdr, sizeof(sr_ip_hdr_t));
     
     /* Construir cabecera UDP */
     sr_udp_hdr_t *udp_hdr = (sr_udp_hdr_t *) (paquete + sizeof(sr_ethernet_hdr_t) + sizeof(sr_ip_hdr_t));
     udp_hdr->src_port = htons(RIP_PORT);
     udp_hdr->dst_port = htons(RIP_PORT);
     /* El largo del datagrama es el del header UDP + el paquete RIP + routing_table_length entradas RIP */
-    udp_hdr->len = htons(sizeof(sr_udp_hdr_t) + sizeof(sr_rip_packet_t) + sizeof(sr_rip_entry_t) * routing_table_length);
+    udp_hdr->length = htons(sizeof(sr_udp_hdr_t) + sizeof(sr_rip_packet_t) + sizeof(sr_rip_entry_t) * routing_table_length);
     
     /* Construir paquete RIP con las entradas de la tabla */
         /* Armar encabezado RIP de la respuesta */
@@ -196,22 +195,22 @@ void sr_rip_send_response(struct sr_instance* sr, struct sr_if* interfaz, uint32
     rip_packet->zero = 0;
     sr_rip_entry_t *entry = rip_packet->entries;
 
-    for (sr_rt iter = sr; sr != NULL; iter = iter->next, entry++) {
+    for (struct sr_rt *iter = sr->routing_table; iter != NULL; iter = iter->next, entry++) {
         // NOTA!!: Estoy asumiendo que los valores de rt estan en network
         //         y que routing_table_len <= 25
-        if (sr->valid) {
+        if (iter->valid) {
             entry->family_identifier = htons(2);
-            entry->route_tag = sr->route_tag;
-            entry->ip = sr->dest;
-            entry->mask = sr->mask;
+            entry->route_tag = iter->route_tag;
+            entry->ip = iter->dest.s_addr;
+            entry->mask = iter->mask.s_addr;
             entry->next_hop = 0;
 
-            if (learned_from == ipDst) {
+            if (iter->learned_from == ipDst) {
                 entry->metric = INFINITY;
-            } else if (sr->metric + interfaz->cost > INFINITY) {
+            } else if (iter->metric + interfaz->cost > INFINITY) {
                 entry->metric = INFINITY;
             } else {
-                entry->metric = sr->metric + interfaz->cost;
+                entry->metric = iter->metric + interfaz->cost;
             }
         }
     }
@@ -220,25 +219,18 @@ void sr_rip_send_response(struct sr_instance* sr, struct sr_if* interfaz, uint32
     /* ? */
     
     /* Calcular checksums */
-    udp_hdr->cksum = udp_cksum(ip_hdr, udp_hdr, (uint8_t *) rip_packet);
+    udp_hdr->checksum = udp_cksum(ip_hdr, udp_hdr, (uint8_t *) rip_packet);
     
     /* Enviar paquete */
     if (ipDst != RIP_IP) {
-        uint32_t ip_next_hop;
-        if (entrada_rt->gw.s_addr == 0) {
-            ip_next_hop = ipDst;
-        } else {
-            ip_next_hop = ntohl(entrada_rt->gw.s_addr);
-        }
-
         uint8_t mac_next_hop[ETHER_ADDR_LEN];
         /* no esta la MAC en la cache */
-        if (!buscarEnCache(ip_next_hop, sr, mac_next_hop, paquete, len, interfaz->name)) {
+        if (!buscarEnCache(ipDst, sr, mac_next_hop, paquete, len, interfaz->name)) {
             return;
         }
-        memcpy(eth_hdr->ether_dhost, mac_next_hop, ETHER_ADDR_LEN);
+        memcpy(ethernet_hdr->ether_dhost, mac_next_hop, ETHER_ADDR_LEN);
     } else {
-        memcpy(eth_hdr->ether_dhost, rip_multicast_mac, ETHER_ADDR_LEN);
+        memcpy(ethernet_hdr->ether_dhost, rip_multicast_mac, ETHER_ADDR_LEN);
     }
 
     sr_send_packet(sr, paquete, len, interfaz->name);
@@ -259,7 +251,7 @@ void* sr_rip_send_requests(void* arg) {
         /* Construir cabecera Ethernet */
         sr_ethernet_hdr_t *ethernet_hdr = (sr_ethernet_hdr_t *) paquete;
         memcpy(ethernet_hdr->ether_shost, interfaz->addr, ETHER_ADDR_LEN);
-        memcpy(eth_hdr->ether_dhost, rip_multicast_mac, ETHER_ADDR_LEN);
+        memcpy(ethernet_hdr->ether_dhost, rip_multicast_mac, ETHER_ADDR_LEN);
 
         /* Construir cabecera IP */
         sr_ip_hdr_t *ip_hdr = (sr_ip_hdr_t *) (paquete + sizeof(sr_ethernet_hdr_t));
@@ -273,14 +265,14 @@ void* sr_rip_send_requests(void* arg) {
         ip_hdr->ip_off = htons(IP_DF);
         ip_hdr->ip_id = 12345;
         ip_hdr->ip_len = htons(len - sizeof(sr_ethernet_hdr_t));
-        ip_hdr->ip_sum = ip_cksum(ipHdr, sizeof(sr_ip_hdr_t));
+        ip_hdr->ip_sum = ip_cksum(ip_hdr, sizeof(sr_ip_hdr_t));
         
         /* Construir cabecera UDP */
         sr_udp_hdr_t *udp_hdr = (sr_udp_hdr_t *) (paquete + sizeof(sr_ethernet_hdr_t) + sizeof(sr_ip_hdr_t));
         udp_hdr->src_port = htons(RIP_PORT);
         udp_hdr->dst_port = htons(RIP_PORT);
         /* El largo del datagrama es el del header UDP + el paquete RIP + una entrada RIP */
-        udp_hdr->len = htons(sizeof(sr_udp_hdr_t) + sizeof(sr_rip_packet_t) + sizeof(sr_rip_entry_t));
+        udp_hdr->length = htons(sizeof(sr_udp_hdr_t) + sizeof(sr_rip_packet_t) + sizeof(sr_rip_entry_t));
 
         sr_rip_packet_t *rip_packet = (sr_rip_packet_t *) (paquete + sizeof(sr_ethernet_hdr_t) + sizeof(sr_ip_hdr_t) + sizeof(sr_udp_hdr_t));
         rip_packet->command = RIP_COMMAND_RESPONSE;
@@ -302,7 +294,7 @@ void* sr_rip_send_requests(void* arg) {
         /* ? */
         
         /* Calcular checksums */
-        udp_hdr->cksum = udp_cksum(ip_hdr, udp_hdr, (uint8_t *) rip_packet);
+        udp_hdr->checksum = udp_cksum(ip_hdr, udp_hdr, (uint8_t *) rip_packet);
         
         /* Enviar paquete */
         sr_send_packet(sr, paquete, len, interfaz->name);
