@@ -122,20 +122,34 @@ void sr_send_icmp_error_packet(uint8_t type,
         icmpHdr->icmp_sum = htons(cksum);
       } else {
         /*crear un paquete grande, sumando los campos que faltan del cabezal*/
-        len = sizeof(sr_ethernet_hdr_t) + sizeof(sr_ip_hdr_t) + sizeof(sr_icmp_hdr_t) + 4;
+        /*len = sizeof(sr_ethernet_hdr_t) + sizeof(sr_ip_hdr_t) + sizeof(sr_icmp_hdr_t) + 4;*/
         paquete = (uint8_t *) ipPacket;
         
         /*creo un header icmp*/
         sr_icmp_hdr_t *icmpHdr = (sr_icmp_hdr_t *) (paquete + sizeof(sr_ethernet_hdr_t) + sizeof(sr_ip_hdr_t));
 
         /*cargo los datos*/
-        icmpHdr->icmp_type = type;
+        /*icmpHdr->icmp_type = type;
         icmpHdr->icmp_code = code;
 
-        /*calculo el largo y hago el checksum*/
+        /*calculo el largo y hago el checksum
         uint16_t cksum = icmp_cksum(icmpHdr, sizeof(sr_icmp_hdr_t) + 4);
-        icmpHdr->icmp_sum = htons(cksum);
-      
+        icmpHdr->icmp_sum = htons(cksum);*/
+        
+        icmpHdr->icmp_type = 0;  /*echo reply*/ 
+        icmpHdr->icmp_code = 0;
+        icmpHdr->icmp_sum = 0;
+
+        unsigned int icmp_len = len - sizeof(sr_ethernet_hdr_t) - sizeof(sr_ip_hdr_t);
+        icmpHdr->icmp_sum = htons(icmp_cksum(icmpHdr, icmp_len));
+
+        sr_ip_hdr_t *ip_hdr = (sr_ip_hdr_t *)(paquete + sizeof(sr_ethernet_hdr_t));
+        uint32_t temp = ip_hdr->ip_src;
+        ip_hdr->ip_src = ip_hdr->ip_dst;
+        ip_hdr->ip_dst = temp;
+
+        ip_hdr->ip_sum = 0;
+        ip_hdr->ip_sum = htons(ip_cksum(ip_hdr, sizeof(sr_ip_hdr_t)));
         
       }
 
