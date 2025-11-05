@@ -119,18 +119,20 @@ void sr_send_icmp_error_packet(uint8_t type,
 
         /*calculo el largo y hago el checksum*/
         uint16_t cksum = icmp3_cksum(icmpHdr, sizeof(sr_icmp_t3_hdr_t));
-        icmpHdr->icmp_sum = htons(cksum);
+        icmpHdr->icmp_sum = cksum;
       } else {
         /*crear un paquete grande, sumando los campos que faltan del cabezal*/
         /*len = sizeof(sr_ethernet_hdr_t) + sizeof(sr_ip_hdr_t) + sizeof(sr_icmp_hdr_t) + 4;*/
         paquete = (uint8_t *) ipPacket;
         
+        sr_ip_hdr_t *ipHdr = (sr_ip_hdr_t *) (paquete + sizeof(sr_ethernet_hdr_t));
+        len = ntohs(ipHdr->ip_len);
         /*creo un header icmp*/
         sr_icmp_hdr_t *icmpHdr = (sr_icmp_hdr_t *) (paquete + sizeof(sr_ethernet_hdr_t) + sizeof(sr_ip_hdr_t));
 
         /*cargo los datos*/
         /*icmpHdr->icmp_type = type;
-        icmpHdr->icmp_code = code;
+        icmpHdr->icmp_code = code;*/
 
         /*calculo el largo y hago el checksum
         uint16_t cksum = icmp_cksum(icmpHdr, sizeof(sr_icmp_hdr_t) + 4);
@@ -141,7 +143,7 @@ void sr_send_icmp_error_packet(uint8_t type,
         icmpHdr->icmp_sum = 0;
 
         unsigned int icmp_len = len - sizeof(sr_ethernet_hdr_t) - sizeof(sr_ip_hdr_t);
-        icmpHdr->icmp_sum = htons(icmp_cksum(icmpHdr, icmp_len));
+        icmpHdr->icmp_sum = icmp_cksum(icmpHdr, icmp_len);
 
         sr_ip_hdr_t *ip_hdr = (sr_ip_hdr_t *)(paquete + sizeof(sr_ethernet_hdr_t));
         uint32_t temp = ip_hdr->ip_src;
@@ -149,7 +151,7 @@ void sr_send_icmp_error_packet(uint8_t type,
         ip_hdr->ip_dst = temp;
 
         ip_hdr->ip_sum = 0;
-        ip_hdr->ip_sum = htons(ip_cksum(ip_hdr, sizeof(sr_ip_hdr_t)));
+        ip_hdr->ip_sum = ip_cksum(ip_hdr, sizeof(sr_ip_hdr_t));
         
       }
 
@@ -169,7 +171,7 @@ void sr_send_icmp_error_packet(uint8_t type,
       ipHdr->ip_off = htons(IP_DF);
       ipHdr->ip_id = 12345;
       ipHdr->ip_len = htons(len - sizeof(sr_ethernet_hdr_t));
-      ipHdr->ip_sum = htons(ip_cksum(ipHdr, sizeof(sr_ip_hdr_t)));
+      ipHdr->ip_sum = ip_cksum(ipHdr, sizeof(sr_ip_hdr_t));
 
       print_hdr_ip(paquete + sizeof(sr_ethernet_hdr_t));
       print_hdr_icmp(paquete + sizeof(sr_ethernet_hdr_t) + sizeof(sr_ip_hdr_t));
@@ -255,7 +257,7 @@ void sr_handle_ip_packet(struct sr_instance *sr,
       return;
     } else {
       cabezal->ip_ttl = TTL_act;
-      cabezal->ip_sum = htons(ip_cksum(cabezal, sizeof(sr_ip_hdr_t)));
+      cabezal->ip_sum = ip_cksum(cabezal, sizeof(sr_ip_hdr_t));
 
       struct sr_rt *entrada_rt = buscar_ip_en_tabla(sr->routing_table, ip_dst);
       struct sr_if *interfaz = sr_get_interface(sr, entrada_rt->interface);
