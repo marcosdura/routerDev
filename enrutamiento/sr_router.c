@@ -52,6 +52,46 @@ void sr_init(struct sr_instance* sr)
 
 } /* -- sr_init -- */
 
+
+struct sr_rt *buscar_ip_en_tabla(struct sr_rt *rt, uint32_t ip_dst) {
+  /* entrada_rt representa la entrada de la tabla de enrutamiento que coincide
+     con ip_dst y tiene el prefijo más largo */
+  struct sr_rt* entrada_rt = NULL;
+  struct sr_rt* iter = rt;
+  
+  while (iter != NULL) {
+    /* ip_dst coincide con la ip de la entrada iter de la tabla? */
+    int coinciden = (ntohl(iter->dest.s_addr) & ntohl(iter->mask.s_addr)) == (ip_dst & ntohl(iter->mask.s_addr));
+    /* Coincide con más bits que entrada_rt? */
+    int tiene_prefijo_mas_largo = entrada_rt == NULL || ntohl(entrada_rt->mask.s_addr) < ntohl(iter->mask.s_addr);
+
+    if (coinciden && tiene_prefijo_mas_largo)
+      entrada_rt = iter;
+
+    iter = iter->next;
+  }
+
+  return entrada_rt;
+}
+
+
+/* para entender guiarse en el pseudo*/
+int buscarEnCache(uint32_t ip, struct sr_instance *sr, uint8_t mac_out[ETHER_ADDR_LEN], uint8_t *packet, unsigned int packet_len, char *iface){
+  struct sr_arpentry *entry = sr_arpcache_lookup(&sr->cache, ip);
+
+  if (entry) {
+    /* rellena la mac out */
+    memcpy(mac_out, entry->mac, ETHER_ADDR_LEN);
+    /* esto libera la entry*/
+    free(entry);
+    return 1;
+  } 
+  struct sr_arpreq *req = sr_arpcache_queuereq(&sr->cache, ip, packet, packet_len, iface);
+  handle_arpreq(sr, req);
+  return 0;
+
+}
+
 /* Envía un paquete ICMP de error */
 void sr_send_icmp_error_packet(uint8_t type,
                               uint8_t code,
@@ -59,9 +99,107 @@ void sr_send_icmp_error_packet(uint8_t type,
                               uint32_t ipDst,
                               uint8_t *ipPacket)
 {
+      /*obtengo la interfaz donde se envia el paquete*/
+      struct sr_rt *entrada_rt = buscar_ip_en_tabla(sr->routing_table, ipDst);
+      struct sr_if *interfaz = sr_get_interface(sr, entrada_rt->interface);
 
-  /* COLOQUE AQUÍ SU CÓDIGO*/
+      int len;
+      uint8_t *paquete = NULL;
+        
+      /*si el error es tipo 3*/
+      if (type == 3 || type == 11) {
+        /*crear un paquete grande*/
+        len = sizeof(sr_ethernet_hdr_t) + sizeof(sr_ip_hdr_t) + sizeof(sr_icmp_t3_hdr_t);
+        paquete = (uint8_t *) malloc(len);
+        
+        /*creo un header icmp tipo 3*/
+        sr_icmp_t3_hdr_t *icmpHdr = (sr_icmp_t3_hdr_t *) (paquete + sizeof(sr_ethernet_hdr_t) + sizeof(sr_ip_hdr_t));
 
+        /*cargo los datos*/
+        icmpHdr->icmp_type = type;
+        icmpHdr->icmp_code = code;
+        icmpHdr->unused = 0;
+        icmpHdr->next_mtu = 0;
+        memcpy(icmpHdr->data, ipPacket, ICMP_DATA_SIZE);
+
+        /*calculo el largo y hago el checksum*/
+        uint16_t cksum = icmp3_cksum(icmpHdr, sizeof(sr_icmp_t3_hdr_t));
+        icmpHdr->icmp_sum = htons(cksum);
+      } else {
+        /*crear un paquete grande, sumando los campos que faltan del cabezal*/
+        /*len = sizeof(sr_ethernet_hdr_t) + sizeof(sr_ip_hdr_t) + sizeof(sr_icmp_hdr_t) + 4;*/
+        paquete = (uint8_t *) ipPacket;
+        
+        /*creo un header icmp*/
+        sr_icmp_hdr_t *icmpHdr = (sr_icmp_hdr_t *) (paquete + sizeof(sr_ethernet_hdr_t) + sizeof(sr_ip_hdr_t));
+
+        /*cargo los datos*/
+        /*icmpHdr->icmp_type = type;
+        icmpHdr->icmp_code = code;
+
+        /*calculo el largo y hago el checksum
+        uint16_t cksum = icmp_cksum(icmpHdr, sizeof(sr_icmp_hdr_t) + 4);
+        icmpHdr->icmp_sum = htons(cksum);*/
+        
+        icmpHdr->icmp_type = 0;  /*echo reply*/ 
+        icmpHdr->icmp_code = 0;
+        icmpHdr->icmp_sum = 0;
+
+        unsigned int icmp_len = len - sizeof(sr_ethernet_hdr_t) - sizeof(sr_ip_hdr_t);
+        icmpHdr->icmp_sum = htons(icmp_cksum(icmpHdr, icmp_len));
+
+        sr_ip_hdr_t *ip_hdr = (sr_ip_hdr_t *)(paquete + sizeof(sr_ethernet_hdr_t));
+        uint32_t temp = ip_hdr->ip_src;
+        ip_hdr->ip_src = ip_hdr->ip_dst;
+        ip_hdr->ip_dst = temp;
+
+        ip_hdr->ip_sum = 0;
+        ip_hdr->ip_sum = htons(ip_cksum(ip_hdr, sizeof(sr_ip_hdr_t)));
+        
+      }
+
+      printf("Enviando paquete ICMP\n");
+
+      /* creo un header ip */
+      sr_ip_hdr_t *ipHdr = (sr_ip_hdr_t *) (paquete + sizeof(sr_ethernet_hdr_t));
+      
+      /* cargo datos ip */
+      ipHdr->ip_v = 4;
+      ipHdr->ip_hl = 5;
+      ipHdr->ip_tos = 0;
+      ipHdr->ip_p = 1;
+      ipHdr->ip_src = interfaz->ip;
+      ipHdr->ip_dst = htonl(ipDst);
+      ipHdr->ip_ttl = 64;
+      ipHdr->ip_off = htons(IP_DF);
+      ipHdr->ip_id = 12345;
+      ipHdr->ip_len = htons(len - sizeof(sr_ethernet_hdr_t));
+      ipHdr->ip_sum = htons(ip_cksum(ipHdr, sizeof(sr_ip_hdr_t)));
+
+      print_hdr_ip(paquete + sizeof(sr_ethernet_hdr_t));
+      print_hdr_icmp(paquete + sizeof(sr_ethernet_hdr_t) + sizeof(sr_ip_hdr_t));
+
+      /*cargo el cabezal ethernet */
+      struct sr_ethernet_hdr *eth_hdr = (struct sr_ethernet_hdr *) paquete;
+      eth_hdr->ether_type = htons(ethertype_ip);
+      printf("%d\n", eth_hdr->ether_type);
+      memcpy(eth_hdr->ether_shost, interfaz->addr, ETHER_ADDR_LEN);
+
+      uint32_t ip_next_hop;
+      if (entrada_rt->gw.s_addr == 0) {
+        ip_next_hop = ipDst;
+      } else {
+        ip_next_hop = ntohl(entrada_rt->gw.s_addr);
+      }
+
+      uint8_t mac_next_hop[ETHER_ADDR_LEN];
+      /* no esta la MAC*/
+      if (!buscarEnCache(ip_next_hop, sr, mac_next_hop, paquete, len, interfaz->name)){
+        return;
+      }
+      memcpy(eth_hdr->ether_dhost, mac_next_hop, ETHER_ADDR_LEN);
+
+      sr_send_packet(sr, paquete, len, interfaz->name);
 } /* -- sr_send_icmp_error_packet -- */
 
 void sr_handle_ip_packet(struct sr_instance *sr,
@@ -71,6 +209,10 @@ void sr_handle_ip_packet(struct sr_instance *sr,
         uint8_t *destAddr,
         char *interface /* lent */,
         sr_ethernet_hdr_t *eHdr) {
+
+  /* Imprimo el cabezal IP */
+  printf("*** -> It is an IP packet. Print IP header.\n");
+  print_hdr_ip(packet + sizeof(sr_ethernet_hdr_t));
 
   /*
   * COLOQUE ASÍ SU CÓDIGO
@@ -83,7 +225,72 @@ void sr_handle_ip_packet(struct sr_instance *sr,
   * - Sino, verificar TTL, ARP y reenviar si corresponde (puede necesitar una solicitud ARP y esperar la respuesta)
   * - No olvide imprimir los mensajes de depuración
   */
+
+  sr_ip_hdr_t *cabezal = (sr_ip_hdr_t*) (packet + sizeof(sr_ethernet_hdr_t));
+  uint32_t ip_src = ntohl(cabezal->ip_src);
+  uint32_t ip_dst = ntohl(cabezal->ip_dst);
+  struct sr_if* hay_interfaz = sr_get_interface_given_ip(sr, htonl(ip_dst));
+
+  /*entrada_rt representa la entrada de la tabla de enrutamiento que coincide
+     con ip_dst y tiene el prefijo más largo */
+  struct sr_rt* entrada_rt = buscar_ip_en_tabla(sr->routing_table, ip_dst);
+
+  if (hay_interfaz == 0 && entrada_rt == NULL) {
+    printf("no tengo la interfaz y entrada_rt es NULL\n");
+    sr_send_icmp_error_packet(3, 0, sr, ip_src, packet);
+    return;
+  }
+  if (hay_interfaz != 0) {
+    printf("Es un paquete para mí!!\n");
+    /* verifico echo request*/
+     if (cabezal->ip_p == 1){ 
+      printf("Es ICMP\n");
+      sr_icmp_t3_hdr_t *icmp_hdr = (sr_icmp_t3_hdr_t *) (packet + sizeof(sr_ip_hdr_t) + sizeof(sr_ethernet_hdr_t));
+
+      if (icmp_hdr->icmp_type == 8 && icmp_hdr->icmp_code == 0){
+        printf("Es echo request\n");
+        /* echo reply*/
+        sr_send_icmp_error_packet(0, 0, sr, ip_src, packet);
+      }
+    }
+  } else {
+    uint8_t TTL = cabezal->ip_ttl;
+    uint8_t TTL_act = TTL - 1;
+
+    if (TTL_act == 0){
+      sr_send_icmp_error_packet(11, 0, sr, ip_src, packet);
+      return;
+    } else {
+      cabezal->ip_ttl = TTL_act;
+      cabezal->ip_sum = htons(ip_cksum(cabezal, sizeof(sr_ip_hdr_t)));
+
+      struct sr_rt *entrada_rt = buscar_ip_en_tabla(sr->routing_table, ip_dst);
+      struct sr_if *interfaz = sr_get_interface(sr, entrada_rt->interface);
+      memcpy(eHdr->ether_shost, interfaz->addr, ETHER_ADDR_LEN);
+
+      uint32_t ip_next_hop;
+      if (entrada_rt->gw.s_addr == 0) {
+        ip_next_hop = ip_dst;
+      } else {
+        ip_next_hop = ntohl(entrada_rt->gw.s_addr);
+      }
+
+      printf("Hay que reenviar el paquete\n");
+      printf("Nuevo paquete:\n");
+      print_hdr_ip((uint8_t *) cabezal);
+
+      uint8_t mac_next_hop[ETHER_ADDR_LEN];
+      if (!buscarEnCache(ip_next_hop, sr, mac_next_hop, packet, len, interfaz->name)){
+        return;
+      }
+
+      /* cuando la ip del proximo router gw esta en la cache */
+      memcpy(eHdr->ether_dhost, mac_next_hop, ETHER_ADDR_LEN);
+      sr_send_packet(sr, packet, len, interfaz->name);
+    }
+  }
 }
+  
 
 /* Gestiona la llegada de un paquete ARP*/
 void sr_handle_arp_packet(struct sr_instance *sr,
@@ -99,14 +306,71 @@ void sr_handle_arp_packet(struct sr_instance *sr,
   print_hdr_arp(packet + sizeof(sr_ethernet_hdr_t));
 
   /* COLOQUE SU CÓDIGO AQUÍ
-
+  
   SUGERENCIAS:
-  - Verifique si se trata de un ARP request o ARP reply
+  - Verifique si se trata de un ARP request o ARP reply 
   - Si es una ARP request, antes de responder verifique si el mensaje consulta por la dirección MAC asociada a una dirección IP configurada en una interfaz del router
   - Si es una ARP reply, agregue el mapeo MAC->IP del emisor a la caché ARP y envíe los paquetes que hayan estado esperando por el ARP reply
-
+  
   */
+  sr_arp_hdr_t *cabezal = (sr_arp_hdr_t*) (packet + sizeof(sr_ethernet_hdr_t));
+  /* si es request */
+  if (ntohs(cabezal->ar_op) == arp_op_request) {
+
+    uint32_t ip_dst = cabezal->ar_tip;
+    /* pregunto si tengo la interfaz */
+    struct sr_if* hay_interfaz = sr_get_interface_given_ip(sr, ip_dst);
+
+    if (hay_interfaz != 0){
+      /* intercambio la ip */
+      uint32_t aux = cabezal->ar_sip;
+      cabezal->ar_sip = cabezal->ar_tip;
+      cabezal->ar_tip = aux;
+
+      /*actualizo  el cabezal ethernet */
+      struct sr_ethernet_hdr *eth_hdr = (struct sr_ethernet_hdr *) packet;
+      memcpy(eth_hdr->ether_dhost, cabezal->ar_sha, ETHER_ADDR_LEN);
+      memcpy(eth_hdr->ether_shost, hay_interfaz->addr, ETHER_ADDR_LEN);
+
+      /*intercambio source por target*/
+      memcpy(cabezal->ar_tha, cabezal->ar_sha, ETHER_ADDR_LEN);
+      /*actualizo con mi direccion MAC*/
+      memcpy(cabezal->ar_sha, hay_interfaz->addr, ETHER_ADDR_LEN);
+      cabezal->ar_op = htons(arp_op_reply);
+      
+      printf("--- HEADER ENVIADO: \n");
+      print_hdr_arp((uint8_t *) cabezal);
+
+      sr_send_packet(sr, packet, len, interface);
+    }
+  /*si es reply*/
+  } else {
+    /* agrego a cache y recibo solicitud para mandar los paquetes */
+    struct sr_arpreq *req = sr_arpcache_insert(&sr->cache, cabezal->ar_sha, ntohl(cabezal->ar_sip));
+    if (req == NULL) {
+      printf("ERROR: req == NULL");
+      return;
+    }
+
+    printf("Enviando todos los paquetes en la cola\n");
+    struct sr_packet *iter = (struct sr_packet *) req->packets;
+    /* mando los paquetes que estaban en la solicitud */
+    while (iter != NULL) {
+      uint8_t *paquete = iter->buf;
+      sr_ethernet_hdr_t *eth_hdr = (sr_ethernet_hdr_t *) paquete;
+      memcpy(eth_hdr->ether_dhost, cabezal->ar_sha, ETHER_ADDR_LEN);
+
+      printf("Enviando paquete:\n");
+      print_hdr_eth(paquete);
+      sr_send_packet(sr, paquete, iter->len, iter->iface);
+      iter = iter->next;
+    }
+    printf("Todos los paquetes enviados\n");
+    sr_arpreq_destroy(&sr->cache, req);
+  }
+  
 }
+
 
 /*
 * ***** A partir de aquí no debería tener que modificar nada ****
