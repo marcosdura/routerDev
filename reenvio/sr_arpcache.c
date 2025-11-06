@@ -16,7 +16,7 @@
 /*
 	Envía una solicitud ARP.
 */
-void sr_arp_request_send(struct sr_instance *sr, uint32_t ip) {
+void sr_arp_request_send(struct sr_instance *sr, uint32_t ip, char* iface) {
 
 
   printf("$$$ -> Send ARP request.\n");
@@ -32,8 +32,7 @@ void sr_arp_request_send(struct sr_instance *sr, uint32_t ip) {
   */
 
   /* Obtener la interfaz por la que se va a enviar el paquete */
-  struct sr_rt *entrada_rt = buscar_ip_en_tabla(sr->routing_table, ip);
-  struct sr_if *interfaz = sr_get_interface(sr, entrada_rt->interface);
+  struct sr_if *interfaz = sr_get_interface(sr, iface);
 
   /* Crear un paquete con suficiente espacio para el header Ethernet y ARP */
   int largo_paquete = sizeof(sr_ethernet_hdr_t) + sizeof(sr_arp_hdr_t);
@@ -112,7 +111,7 @@ void handle_arpreq(struct sr_instance *sr, struct sr_arpreq *req) {
         /* si no se mando mas de 5 veces se manda denuevo y se actualizan los parametros */
         if (req->times_sent < 5 ){
 
-            sr_arp_request_send(sr, req->ip);
+            sr_arp_request_send(sr, req->ip, req->iface);
             req->times_sent++;
             req->sent = 0;
         } else {
@@ -221,6 +220,7 @@ struct sr_arpreq *sr_arpcache_queuereq(struct sr_arpcache *cache,
         req = (struct sr_arpreq *) calloc(1, sizeof(struct sr_arpreq));
         req->ip = ip;
         req->next = cache->requests;
+        req->iface = iface;
         cache->requests = req;
     }
     
