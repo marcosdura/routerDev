@@ -170,6 +170,14 @@ int sr_rip_update_route(struct sr_instance* sr,
     return res;
 }
 
+void triggered_update_imp_tabla(struct sr_instance* sr){
+    struct sr_if* iface = sr->if_list;
+    while (iface != NULL) {
+        sr_rip_send_response(sr, iface, RIP_IP);
+        sr_print_routing_table(sr);
+        iface = iface->next;
+    }
+}
 void sr_handle_rip_packet(struct sr_instance* sr,
                           const uint8_t* packet,
                           unsigned int pkt_len,
@@ -204,13 +212,8 @@ void sr_handle_rip_packet(struct sr_instance* sr,
         }
     
         /* Si hubo un cambio en la tabla, generar triggered update e imprimir tabla */
-        if (huboCambio == 1){
-            struct sr_if* iface = sr->if_list;
-            while (iface != NULL) {
-                sr_rip_send_response(sr, iface, RIP_IP);
-                sr_print_routing_table(sr);
-                iface = iface->next;
-            }
+        if (huboCambio){
+            triggered_update_imp_tabla(sr);
         }
     }
 }
@@ -318,7 +321,7 @@ void* sr_rip_send_requests(void* arg) {
     struct sr_instance* sr = arg;
     struct sr_if* interfaz;
 
-    // Se envia un Request RIP por cada interfaz:
+    /*Se envia un Request RIP por cada interfaz:*/ 
     for (interfaz = sr->if_list; interfaz != NULL; interfaz = interfaz->next) {
         /* Reservar buffer para paquete completo con cabecera Ethernet */
         int len = sizeof(sr_ethernet_hdr_t) + sizeof(sr_ip_hdr_t) + sizeof(sr_udp_hdr_t) + sizeof(sr_rip_packet_t) + sizeof(sr_rip_entry_t);
@@ -464,14 +467,25 @@ void* sr_rip_timeout_manager(void* arg) {
           a la tabla de enrutamiento.
     */
     struct sr_rt* tabla_enrut = sr->routing_table;
+    int huboCambios = 0;
+    while(1) {
+        while (tabla_enrut != NULL){
+            pthread_mutex_lock(&rip_metadata_lock());
+            if (tabla_enrut->learned_from != 0 && difftime(time(NULL),tabla_enrut->last_updated) >= RIP_TIMEOUT_SEC){
+                huboCambios = 1;
+                tabla_enrut->valid = 0;
+                tabla_enrut->metric = INFINITY;
+                tabla_enrut->garbage_collection_time = time(NULL);
+            }
+            pthread_mutex_unlock(&rip_metadata_lock());
+        }
 
-   while(1) {
-    struct sr_rt* tabla_enrut = sr->routing_table;
-    while (tabla_enrut != NULL && tabla_enrut->learned_from != 0){
-        
+        if (huboCambios){
+            triggered_update_imp_tabla(sr);
+            /* falta actualizar tabla enrtutamiento*/
+        }
+        sleep(1);
     }
-    sleep(1);
-   }
 
     return NULL;
 }
