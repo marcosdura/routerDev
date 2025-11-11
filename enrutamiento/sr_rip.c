@@ -352,6 +352,7 @@ void* sr_rip_send_requests(void* arg) {
         udp_hdr->dst_port = htons(RIP_PORT);
         /* El largo del datagrama es el del header UDP + el paquete RIP + una entrada RIP */
         udp_hdr->length = htons(sizeof(sr_udp_hdr_t) + sizeof(sr_rip_packet_t) + sizeof(sr_rip_entry_t));
+        udp_hdr->checksum = 0;
 
         sr_rip_packet_t *rip_packet = (sr_rip_packet_t *) (paquete + sizeof(sr_ethernet_hdr_t) + sizeof(sr_ip_hdr_t) + sizeof(sr_udp_hdr_t));
         rip_packet->command = RIP_COMMAND_RESPONSE;
