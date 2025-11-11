@@ -240,7 +240,7 @@ void sr_rip_send_response(struct sr_instance* sr, struct sr_if* interfaz, uint32
     /* Construir cabecera Ethernet */
     sr_ethernet_hdr_t *ethernet_hdr = (sr_ethernet_hdr_t *) paquete;
     memcpy(ethernet_hdr->ether_shost, interfaz->addr, ETHER_ADDR_LEN);
-    ethernet_hdr->ether_type = ethertype_ip;
+    ethernet_hdr->ether_type = htons(ethertype_ip);
 
     /* Construir cabecera IP */
     sr_ip_hdr_t *ip_hdr = (sr_ip_hdr_t *) (paquete + sizeof(sr_ethernet_hdr_t));
@@ -344,7 +344,7 @@ void* sr_rip_send_requests(void* arg) {
         sr_ethernet_hdr_t *ethernet_hdr = (sr_ethernet_hdr_t *) paquete;
         memcpy(ethernet_hdr->ether_shost, interfaz->addr, ETHER_ADDR_LEN);
         memcpy(ethernet_hdr->ether_dhost, rip_multicast_mac, ETHER_ADDR_LEN);
-        ethernet_hdr->ether_type = ethertype_ip;
+        ethernet_hdr->ether_type = htons(ethertype_ip);
 
         /* Construir cabecera IP */
         sr_ip_hdr_t *ip_hdr = (sr_ip_hdr_t *) (paquete + sizeof(sr_ethernet_hdr_t));
@@ -377,7 +377,7 @@ void* sr_rip_send_requests(void* arg) {
         /* El RFC dice: "If there is exactly one entry in the request, and it has an address
            family identifier of zero and a metric of infinity (i.e., 16), then this is a
            request to send the entire routing table" */
-        entry->family_identifier = htons(0);
+        entry->family_identifier = 0;
         entry->route_tag = 0;
         entry->ip = 0;
         entry->mask = 0;
