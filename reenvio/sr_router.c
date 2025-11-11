@@ -159,7 +159,7 @@ void sr_send_icmp_error_packet(uint8_t type,
   ipHdr->ip_tos = 0;
   ipHdr->ip_p = 1;
   ipHdr->ip_src = interfaz->ip;
-  ipHdr->ip_dst = ipDst;
+  ipHdr->ip_dst = htonl(ipDst);
   ipHdr->ip_ttl = 64;
   ipHdr->ip_off = htons(IP_DF);
   ipHdr->ip_id = 12345;
