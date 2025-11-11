@@ -503,6 +503,48 @@ void* sr_rip_garbage_collection_manager(void* arg) {
         - Se debe usar el mutex rip_metadata_lock para proteger el acceso concurrente
           a la tabla de enrutamiento.
     */
+
+    while (1) {
+        sleep(1);
+
+        // semaforo deshabilitado
+        pthread_mutex_lock(&rip_metadata_lock);
+
+        struct sr_rt* actual = sr->routing_table;
+        struct sr_rt* anterior = NULL;
+        struct sr_rt* eliminar = NULL;
+
+        time_t tiempo = time(NULL);
+        bool imprimir = false;
+
+        while (actual != NULL) {
+            //* estén marcadas como inválidas (valid == 0) y
+            //* lleven más tiempo en garbage collection que RIP_GARBAGE_COLLECTION_SEC (current_time >= garbage_collection_time + RIP_GARBAGE_COLLECTION_SEC).
+            if (actual->valid == 0 && (tiempo >= (actual->garbage_collection_time + RIP_GARBAGE_COLLECTION_SEC))) {
+                // hay que imprimir la tabla
+                imprimir = true;
+                eliminar = actual;
+                actual = actual->next;
+
+                // eliminar la entrada de la tabla
+                sr_del_rt_entry(sr->routing_table, eliminar)
+            }
+            // no hay que eliminar entonces actualizo puntero
+            else {
+                anterior = actual;
+                actual = actual->next;
+            }
+        }
+
+        // semaforo habilitado
+        pthread_mutex_unlock(&rip_metadata_lock);
+
+        //si hubo actualizaciones, imprimimos la tabla 
+        if (imprimir) {
+            sr_print_routing_table(sr);
+        }
+    }
+
     return NULL;
 }
 
