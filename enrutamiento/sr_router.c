@@ -272,8 +272,8 @@ void sr_handle_ip_packet(struct sr_instance *sr,
       sr_send_packet(sr, packet, len, interfaz->name);
     }
   }
-
-  free(packet);
+  // Invalido ??
+  //free(packet);
 }
   
 
@@ -348,12 +348,11 @@ void sr_handle_arp_packet(struct sr_instance *sr,
       printf("Enviando paquete:\n");
       print_hdr_eth(paquete);
       sr_send_packet(sr, paquete, iter->len, iter->iface);
-      free(paquete);
       iter = iter->next;
     }
     printf("Todos los paquetes enviados\n");
     sr_arpreq_destroy(&sr->cache, req);
-    free(packet);
+    //free(packet);
   }
   
 }
