@@ -84,7 +84,6 @@ int buscarEnCache(uint32_t ip, struct sr_instance *sr, uint8_t mac_out[ETHER_ADD
   struct sr_arpreq *req = sr_arpcache_queuereq(&sr->cache, ip, packet, packet_len, iface);
   handle_arpreq(sr, req);
   return 0;
-
 }
 
 /* Envía un paquete ICMP de error */
