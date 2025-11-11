@@ -256,6 +256,7 @@ void sr_rip_send_response(struct sr_instance* sr, struct sr_if* interfaz, uint32
     udp_hdr->dst_port = htons(RIP_PORT);
     /* El largo del datagrama es el del header UDP + el paquete RIP + routing_table_length entradas RIP */
     udp_hdr->length = htons(sizeof(sr_udp_hdr_t) + sizeof(sr_rip_packet_t) + sizeof(sr_rip_entry_t) * routing_table_length);
+    udp_hdr->checksum = 0;
     
     /* Construir paquete RIP con las entradas de la tabla */
         /* Armar encabezado RIP de la respuesta */
