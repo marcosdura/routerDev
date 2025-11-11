@@ -152,7 +152,6 @@ void sr_send_icmp_error_packet(uint8_t type,
 
         ip_hdr->ip_sum = 0;
         ip_hdr->ip_sum = ip_cksum(ip_hdr, sizeof(sr_ip_hdr_t));
-        
       }
 
       printf("Enviando paquete ICMP\n");
@@ -345,6 +344,7 @@ void sr_handle_arp_packet(struct sr_instance *sr,
 
       sr_send_packet(sr, packet, len, interface);
     }
+    free(packet);
   /*si es reply*/
   } else {
     /* agrego a cache y recibo solicitud para mandar los paquetes */
@@ -370,6 +370,7 @@ void sr_handle_arp_packet(struct sr_instance *sr,
     }
     printf("Todos los paquetes enviados\n");
     sr_arpreq_destroy(&sr->cache, req);
+    free(packet);
   }
   
 }
