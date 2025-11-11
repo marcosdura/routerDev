@@ -123,12 +123,12 @@ void sr_send_icmp_error_packet(uint8_t type,
     uint16_t cksum = icmp3_cksum(icmpHdr, sizeof(sr_icmp_t3_hdr_t));
     icmpHdr->icmp_sum = cksum;
   } else {
-    /*crear un paquete grande, sumando los campos que faltan del cabezal*/
-    /*len = sizeof(sr_ethernet_hdr_t) + sizeof(sr_ip_hdr_t) + sizeof(sr_icmp_hdr_t) + 4;*/
-    paquete = (uint8_t *) ipPacket;
-    
-    sr_ip_hdr_t *ipHdr = (sr_ip_hdr_t *) (paquete + sizeof(sr_ethernet_hdr_t));
+    sr_ip_hdr_t *ipHdr = (sr_ip_hdr_t *) (ipPacket + sizeof(sr_ethernet_hdr_t));
     len = sizeof(sr_ethernet_hdr_t) + ntohs(ipHdr->ip_len);
+
+    paquete = (uint8_t *) malloc(len);
+    memcpy(paquete, ipPacket, len);
+    
     /*creo un header icmp*/
     sr_icmp_hdr_t *icmpHdr = (sr_icmp_hdr_t *) (paquete + sizeof(sr_ethernet_hdr_t) + sizeof(sr_ip_hdr_t));
     
