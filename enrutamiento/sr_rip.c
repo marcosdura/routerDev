@@ -224,7 +224,7 @@ void sr_rip_send_response(struct sr_instance* sr, struct sr_if* interfaz, uint32
 
     /* Calcular la cantidad de entradas de la tabla RIP necesarias */
     int routing_table_length = 0;
-    for (struct sr_rt *iter = sr->routing_table; iter != NULL; iter++) {
+    for (struct sr_rt *iter = sr->routing_table; iter != NULL; iter = iter->next) {
         if (iter->valid)
             routing_table_length++;
     }
