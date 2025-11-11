@@ -95,8 +95,8 @@ void sr_send_icmp_error_packet(uint8_t type,
                               uint8_t *ipPacket)
 {
   /*obtengo la interfaz donde se envia el paquete*/
-  sr_ethernet_hdr_t *eth_hdr_src = ipPacket;
-  
+  sr_ethernet_hdr_t *eth_hdr_src = (sr_ethernet_hdr_t *) ipPacket;
+
   struct sr_rt *entrada_rt = buscar_ip_en_tabla(sr->routing_table, ipDst);
   struct sr_if *interfaz = sr_get_interface(sr, entrada_rt->interface);
 
