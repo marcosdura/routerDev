@@ -221,17 +221,36 @@ void sr_handle_ip_packet(struct sr_instance *sr,
   if (hay_interfaz == 0 && entrada_rt == NULL) {
     printf("no tengo la interfaz y entrada_rt es NULL\n");
     sr_send_icmp_error_packet(3, 0, sr, ip_src, packet);
-  } else if (hay_interfaz != 0) {
-    printf("Es un paquete para mí!!\n");
+  } else if (hay_interfaz != 0 || ip_dst == RIP_IP) {
+    printf("Es un paquete para mí, o para la multicast RIP\n");
     /* verifico echo request*/
-     if (cabezal->ip_p == 1){ 
+    if (hay_interfaz != 0 && cabezal->ip_p == 1){ 
       printf("Es ICMP\n");
       sr_icmp_t3_hdr_t *icmp_hdr = (sr_icmp_t3_hdr_t *) (packet + sizeof(sr_ip_hdr_t) + sizeof(sr_ethernet_hdr_t));
 
-      if (icmp_hdr->icmp_type == 8 && icmp_hdr->icmp_code == 0){
+      if (icmp_hdr->icmp_type == 8 && icmp_hdr->icmp_code == 0) {
         printf("Es echo request\n");
         /* echo reply*/
         sr_send_icmp_error_packet(0, 0, sr, ip_src, packet);
+      }
+    } else if (cabezal->ip_p == ip_protocol_udp) {
+      printf("Es UDP\n");
+      sr_udp_hdr_t *udp_hdr = (sr_udp_hdr_t *) (packet + sizeof(sr_ethernet_hdr_t) + sizeof(sr_ip_hdr_t));
+      if (udp_hdr->dst_port == RIP_PORT) {
+        int rip_off = sizeof(sr_ethernet_hdr_t) + sizeof(sr_ip_hdr_t) + sizeof(sr_udp_hdr_t);
+        
+        sr_handle_rip_packet(
+          sr,
+          packet,
+          len,
+          sizeof(sr_ethernet_hdr_t),
+          rip_off,
+          len - rip_off,
+          interface
+        );
+      } else {
+        printf("Es UDP\n");
+        sr_send_icmp_error_packet(3, 3, sr, ip_src, packet);
       }
     } else {
       printf("Es UDP\n");
@@ -274,6 +293,8 @@ void sr_handle_ip_packet(struct sr_instance *sr,
   }
   // Invalido ??
   //free(packet);
+  free(srcAddr);
+  free(destAddr);
 }
   
 
@@ -354,7 +375,8 @@ void sr_handle_arp_packet(struct sr_instance *sr,
     sr_arpreq_destroy(&sr->cache, req);
     //free(packet);
   }
-  
+  free(srcAddr);
+  free(destAddr);
 }
 
 
