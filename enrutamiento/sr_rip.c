@@ -235,6 +235,7 @@ void sr_rip_send_response(struct sr_instance* sr, struct sr_if* interfaz, uint32
     /* Construir cabecera Ethernet */
     sr_ethernet_hdr_t *ethernet_hdr = (sr_ethernet_hdr_t *) paquete;
     memcpy(ethernet_hdr->ether_shost, interfaz->addr, ETHER_ADDR_LEN);
+    ethernet_hdr->ether_type = ethertype_ip;
 
     /* Construir cabecera IP */
     sr_ip_hdr_t *ip_hdr = (sr_ip_hdr_t *) (paquete + sizeof(sr_ethernet_hdr_t));
