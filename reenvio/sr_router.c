@@ -115,7 +115,7 @@ void sr_send_icmp_error_packet(uint8_t type,
         icmpHdr->icmp_code = code;
         icmpHdr->unused = 0;
         icmpHdr->next_mtu = 0;
-        memcpy(icmpHdr->data, ipPacket, ICMP_DATA_SIZE);
+        memcpy(icmpHdr->data, ipPacket + sizeof(sr_ethernet_hdr_t), ICMP_DATA_SIZE);
 
         /*calculo el largo y hago el checksum*/
         uint16_t cksum = icmp3_cksum(icmpHdr, sizeof(sr_icmp_t3_hdr_t));
@@ -190,6 +190,7 @@ void sr_send_icmp_error_packet(uint8_t type,
       }
 
       uint8_t mac_next_hop[ETHER_ADDR_LEN];
+      /* No es necesario? */
       /* no esta la MAC*/
       if (!buscarEnCache(ip_next_hop, sr, mac_next_hop, paquete, len, interfaz->name)){
         return;
@@ -197,6 +198,7 @@ void sr_send_icmp_error_packet(uint8_t type,
       memcpy(eth_hdr->ether_dhost, mac_next_hop, ETHER_ADDR_LEN);
 
       sr_send_packet(sr, paquete, len, interfaz->name);
+      free(paquete);
 } /* -- sr_send_icmp_error_packet -- */
 
 void sr_handle_ip_packet(struct sr_instance *sr,
@@ -282,6 +284,7 @@ void sr_handle_ip_packet(struct sr_instance *sr,
       /* cuando la ip del proximo router gw esta en la cache */
       memcpy(eHdr->ether_dhost, mac_next_hop, ETHER_ADDR_LEN);
       sr_send_packet(sr, packet, len, interfaz->name);
+      free(packet);
     }
   }
 }
@@ -358,6 +361,7 @@ void sr_handle_arp_packet(struct sr_instance *sr,
       printf("Enviando paquete:\n");
       print_hdr_eth(paquete);
       sr_send_packet(sr, paquete, iter->len, iter->iface);
+      free(paquete);
       iter = iter->next;
     }
     printf("Todos los paquetes enviados\n");
@@ -391,6 +395,7 @@ void sr_arp_reply_send_pending_packets(struct sr_instance *sr,
 
      print_hdrs(copyPacket, currPacket->len);
      sr_send_packet(sr, copyPacket, currPacket->len, iface->name);
+     free(copyPacket);
      currPacket = currPacket->next;
   }
 }
