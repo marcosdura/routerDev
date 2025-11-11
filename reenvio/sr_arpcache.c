@@ -87,6 +87,7 @@ void sr_arp_request_send(struct sr_instance *sr, uint32_t ip, char* iface) {
 
   /* Enviar paquete */
   sr_send_packet(sr, paquete, largo_paquete, interfaz->name);
+  free(paquete);
   
   printf("$$$ -> Send ARP request processing complete.\n");
 }
@@ -110,7 +111,6 @@ void handle_arpreq(struct sr_instance *sr, struct sr_arpreq *req) {
         
         /* si no se mando mas de 5 veces se manda denuevo y se actualizan los parametros */
         if (req->times_sent < 5 ){
-
             sr_arp_request_send(sr, req->ip, req->iface);
             req->times_sent++;
             req->sent = 0;
@@ -142,7 +142,7 @@ void host_unreachable(struct sr_instance *sr, struct sr_arpreq *req) {
                               1,
                               sr,
                               dst_ip,
-                              (uint8_t *) ip_hdr);
+                              (uint8_t *) packet->buf);
         
 
         packet = packet->next;
