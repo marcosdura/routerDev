@@ -469,16 +469,17 @@ void* sr_rip_timeout_manager(void* arg) {
     struct sr_rt* tabla_enrut = sr->routing_table;
     int huboCambios = 0;
     while(1) {
+        pthread_mutex_lock(&rip_metadata_lock());
         while (tabla_enrut != NULL){
-            pthread_mutex_lock(&rip_metadata_lock());
             if (tabla_enrut->learned_from != 0 && difftime(time(NULL),tabla_enrut->last_updated) >= RIP_TIMEOUT_SEC){
                 huboCambios = 1;
                 tabla_enrut->valid = 0;
                 tabla_enrut->metric = INFINITY;
                 tabla_enrut->garbage_collection_time = time(NULL);
             }
-            pthread_mutex_unlock(&rip_metadata_lock());
         }
+        pthread_mutex_unlock(&rip_metadata_lock());
+
 
         if (huboCambios){
             triggered_update_imp_tabla(sr);
