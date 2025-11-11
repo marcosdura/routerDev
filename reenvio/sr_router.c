@@ -249,6 +249,10 @@ void sr_handle_ip_packet(struct sr_instance *sr,
         /* echo reply*/
         sr_send_icmp_error_packet(0, 0, sr, ip_src, packet);
       }
+    } else {
+      printf("Es UDP\n");
+      sr_send_icmp_error_packet(3, 3, sr, ip_src, packet);
+
     }
   } else {
     uint8_t TTL = cabezal->ip_ttl;
