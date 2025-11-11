@@ -469,7 +469,7 @@ void* sr_rip_timeout_manager(void* arg) {
     struct sr_rt* tabla_enrut = sr->routing_table;
     int huboCambios = 0;
     while(1) {
-        pthread_mutex_lock(&rip_metadata_lock());
+        pthread_mutex_lock(&rip_metadata_lock);
         while (tabla_enrut != NULL){
             if (tabla_enrut->learned_from != 0 && difftime(time(NULL),tabla_enrut->last_updated) >= RIP_TIMEOUT_SEC){
                 huboCambios = 1;
@@ -478,7 +478,7 @@ void* sr_rip_timeout_manager(void* arg) {
                 tabla_enrut->garbage_collection_time = time(NULL);
             }
         }
-        pthread_mutex_unlock(&rip_metadata_lock());
+        pthread_mutex_unlock(&rip_metadata_lock);
 
 
         if (huboCambios){
@@ -516,19 +516,19 @@ void* sr_rip_garbage_collection_manager(void* arg) {
         struct sr_rt* eliminar = NULL;
 
         time_t tiempo = time(NULL);
-        bool imprimir = false;
+        int imprimir = 0;
 
         while (actual != NULL) {
             //* estén marcadas como inválidas (valid == 0) y
             //* lleven más tiempo en garbage collection que RIP_GARBAGE_COLLECTION_SEC (current_time >= garbage_collection_time + RIP_GARBAGE_COLLECTION_SEC).
             if (actual->valid == 0 && (tiempo >= (actual->garbage_collection_time + RIP_GARBAGE_COLLECTION_SEC))) {
                 // hay que imprimir la tabla
-                imprimir = true;
+                imprimir = 1;
                 eliminar = actual;
                 actual = actual->next;
 
                 // eliminar la entrada de la tabla
-                sr_del_rt_entry(sr->routing_table, eliminar)
+                sr_del_rt_entry(&sr->routing_table, eliminar);
             }
             // no hay que eliminar entonces actualizo puntero
             else {
