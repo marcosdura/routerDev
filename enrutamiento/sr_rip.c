@@ -512,7 +512,6 @@ void* sr_rip_garbage_collection_manager(void* arg) {
         pthread_mutex_lock(&rip_metadata_lock);
 
         struct sr_rt* actual = sr->routing_table;
-        struct sr_rt* anterior = NULL;
         struct sr_rt* eliminar = NULL;
 
         time_t tiempo = time(NULL);
@@ -532,7 +531,6 @@ void* sr_rip_garbage_collection_manager(void* arg) {
             }
             // no hay que eliminar entonces actualizo puntero
             else {
-                anterior = actual;
                 actual = actual->next;
             }
         }
