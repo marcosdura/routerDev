@@ -330,7 +330,6 @@ void sr_handle_arp_packet(struct sr_instance *sr,
 
       sr_send_packet(sr, packet, len, interface);
     }
-    free(packet);
   /*si es reply*/
   } else {
     /* agrego a cache y recibo solicitud para mandar los paquetes */
