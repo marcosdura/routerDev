@@ -222,6 +222,35 @@ void print_hdr_ip(uint8_t *buf) {
   print_addr_ip_int(ntohl(iphdr->ip_dst));
 }
 
+void print_hdr_udp(uint8_t *buf) {
+  struct sr_udp_hdr_t *udp_hdr = (struct sr_udp_hdr_t *) (buf);
+  fprintf(stderr, "UDP header:\n");
+  fprintf(stderr, "\tsource port: %d\n", ntohs(udp_hdr->src_port));
+  fprintf(stderr, "\tdestination port: %d\n", ntohs(udp_hdr->src_port));
+  fprintf(stderr, "\tdatagram length: %d\n", ntohs(udp_hdr->len));
+  fprintf(stderr, "\tchecksum: %d\n", udp_hdr->cksum);
+}
+
+void print_rip(uint8_t *buf, int entries_len) {
+  sr_rip_packet_t *rip_pkt = (sr_rip_packet_t *) (buf);
+  fprintf(stderr, "RIP packet:\n");
+  fprintf(stderr, "\tcommand: %d\n", rip_pkt->command);
+  fprintf(stderr, "\tversion: %d\n", rip_pkt->version);
+  fprintf(stderr, "\tzero: %d\n", rip_pkt->zero);
+
+  int i;
+  for (i = 0; i < entries_len; i++) {
+    fprintf(stderr, "\tRIP entry %d:\n", i + 1);
+    fprintf(stderr, "\t\tfamily identifier: %d\n", ntohs(rip_pkt->entries[i].family_identifier));
+    fprintf(stderr, "\t\troute_tag: %d\n", ntohs(rip_pkt->entries[i].route_tag));
+    fprintf(stderr, "\t\tip: %d\n", ntohl(rip_pkt->entries[i].ip));
+    fprintf(stderr, "\t\tmask: %d\n", ntohl(rip_pkt->entries[i].mask));
+    fprintf(stderr, "\t\tnext hop: %d\n", ntohl(rip_pkt->entries[i].next_hop));
+    fprintf(stderr, "\t\tmetric: %d\n", ntohl(rip_pkt->entries[i].metric));
+  }
+  fprintf(stderr, "End RIP packet\n");
+}
+
 /* Prints out ICMP header fields */
 void print_hdr_icmp(uint8_t *buf) {
   sr_icmp_hdr_t *icmp_hdr = (sr_icmp_hdr_t *)(buf);

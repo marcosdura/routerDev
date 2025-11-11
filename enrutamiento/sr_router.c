@@ -219,7 +219,7 @@ void sr_handle_ip_packet(struct sr_instance *sr,
   struct sr_rt* entrada_rt = buscar_ip_en_tabla(sr->routing_table, ip_dst);
 
   if (hay_interfaz == 0 && entrada_rt == NULL) {
-    printf("no tengo la interfaz y entrada_rt es NULL\n");
+    printf("No es para mí ni se para donde mandarlo\n");
     sr_send_icmp_error_packet(3, 0, sr, ip_src, packet);
   } else if (hay_interfaz != 0 || ip_dst == RIP_IP) {
     printf("Es un paquete para mí, o para la multicast RIP\n");
@@ -249,11 +249,11 @@ void sr_handle_ip_packet(struct sr_instance *sr,
           interface
         );
       } else {
-        printf("Es UDP\n");
+        printf("No es RIP\n");
         sr_send_icmp_error_packet(3, 3, sr, ip_src, packet);
       }
     } else {
-      printf("Es UDP\n");
+      printf("Es UDP?\n");
       sr_send_icmp_error_packet(3, 3, sr, ip_src, packet);
     }
   } else {
@@ -291,8 +291,7 @@ void sr_handle_ip_packet(struct sr_instance *sr,
       sr_send_packet(sr, packet, len, interfaz->name);
     }
   }
-  // Invalido ??
-  //free(packet);
+
   free(srcAddr);
   free(destAddr);
 }

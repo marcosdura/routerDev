@@ -48,6 +48,8 @@ void print_hdr_eth(uint8_t *buf);
 void print_hdr_ip(uint8_t *buf);
 void print_hdr_icmp(uint8_t *buf);
 void print_hdr_arp(uint8_t *buf);
+void print_hdr_udp(uint8_t *buf);
+void print_rip(uint8_t *buf, int entries_len);
 
 /* prints all headers, starting from eth */
 void print_hdrs(uint8_t *buf, uint32_t length);

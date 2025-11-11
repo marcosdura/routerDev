@@ -119,6 +119,7 @@ int sr_rip_update_route(struct sr_instance* sr,
     // Si la ruta no existe
     if (entry == NULL) {
         //agrego una entrada
+        printf("Agregando nueva entrada a la tabla:\n");
         sr_add_rt_entry(sr,
                         (struct in_addr) { ip_destino },    /* destino */
                         (struct in_addr) { src_ip },        /* next-hop debe ser la del router por letra */
@@ -130,6 +131,7 @@ int sr_rip_update_route(struct sr_instance* sr,
                         time(NULL),            /* timestamp última actualización */
                         1,                     /* 1 si no expiró por timeout, 0 si expiró */
                         40);                   /* tiempo para medir en garbage collection */
+        sr_print_routing_table(sr);
         res = 1;
     } 
       // Si la entrada existe pero está inválida
@@ -171,6 +173,7 @@ int sr_rip_update_route(struct sr_instance* sr,
 }
 
 void triggered_update_imp_tabla(struct sr_instance* sr){
+    printf("Enviando trigger update...\n");
     struct sr_if* iface = sr->if_list;
     while (iface != NULL) {
         sr_rip_send_response(sr, iface, RIP_IP);
@@ -186,6 +189,7 @@ void sr_handle_rip_packet(struct sr_instance* sr,
                           unsigned int rip_len,
                           const char* in_ifname)
 {
+    printf("Es un paquete RIP\n");
     sr_rip_packet_t* rip_packet = (struct sr_rip_packet_t*) (packet + rip_off);
     sr_ip_hdr_t* ip_hdr = (sr_ip_hdr_t *) (packet + ip_off);
 
@@ -196,11 +200,12 @@ void sr_handle_rip_packet(struct sr_instance* sr,
 
     if (rip_packet->command == 1){
         /* es esa ip? */
+        printf("Es RIP request\n");
         sr_rip_send_response(sr, interfaz, ntohl(ip_hdr->ip_src));
-        
     }
     /* Si no es un REQUEST, entonces es un RIP_COMMAND_RESPONSE. En caso que no sea un REQUEST o RESPONSE no pasa la validación. */
     else if (rip_packet->command == 2) {
+        printf("Es RIP response\n");
         /* Procesar entries en el paquete de RESPONSE que llegó, se sugiere usar función auxiliar sr_rip_update_route */
         int num_entries = (rip_len - 4) / sizeof(sr_rip_entry_t);
         int i = 0;
@@ -301,6 +306,11 @@ void sr_rip_send_response(struct sr_instance* sr, struct sr_if* interfaz, uint32
     
     /* Calcular checksums */
     udp_hdr->checksum = udp_cksum(ip_hdr, udp_hdr, (uint8_t *) rip_packet);
+        
+    printf("Enviando RIP response:\n");
+    print_hdr_ip((uint8_t *) ip_hdr);
+    print_hdr_udp((uint8_t *) udp_hdr);
+    print_rip((uint8_t *) rip_packet, routing_table_length);
     
     /* Enviar paquete */
     if (ipDst != RIP_IP) {
@@ -322,6 +332,7 @@ void* sr_rip_send_requests(void* arg) {
     sleep(3); /* Esperar a que se inicialice todo */
     struct sr_instance* sr = arg;
     struct sr_if* interfaz;
+    printf("Enviando requests...\n");
 
     /*Se envia un Request RIP por cada interfaz:*/ 
     for (interfaz = sr->if_list; interfaz != NULL; interfaz = interfaz->next) {
@@ -381,6 +392,7 @@ void* sr_rip_send_requests(void* arg) {
         
         /* Enviar paquete */
         sr_send_packet(sr, paquete, len, interfaz->name);
+        printf("Enviado a través de %s\n", interfaz->name);
         free(paquete);
     }
 
