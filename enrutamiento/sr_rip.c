@@ -107,6 +107,7 @@ int sr_rip_update_route(struct sr_instance* sr,
 
     //Si la métrica anunciada es >= 16
     if (metrica_recibida >= 16) {
+        printf("Metrica recibida >= 16\n");
         /*Si ya existe una ruta coincidente aprendida desde el mismo vecino, marca la ruta
           como inválida, pone métrica a INFINITY y fija el tiempo de garbage collection.*/
         if ((entry != NULL) && (entry->learned_from == src_ip)) {
@@ -125,6 +126,7 @@ int sr_rip_update_route(struct sr_instance* sr,
     uint32_t metrica_calculada = metrica_recibida + interfaz->cost;
 
     if (!(metrica_calculada >= INFINITY)) {
+            printf("Metrica calculada <= 16\n");
             // Si la ruta no existe
             if (entry == NULL) {
                 //agrego una entrada
@@ -145,6 +147,7 @@ int sr_rip_update_route(struct sr_instance* sr,
             } 
             // Si la entrada existe pero está inválida
             else if ((entry != NULL) && (entry->valid == 0)) {
+                printf("Entrada existe pero está inválida\n");
                 entry->valid = 1;
                 entry->metric = metrica_calculada;
                 entry->learned_from  = src_ip;
@@ -156,6 +159,7 @@ int sr_rip_update_route(struct sr_instance* sr,
             } 
             // Si la entrada fue aprendida del mismo vecino
             else if ((entry != NULL) && (entry->learned_from == src_ip)) {
+                printf("Entrada aprendida del mismo vecino\n");
                 entry->gw.s_addr = src_ip;
                 entry->metric = metrica_calculada;
                 entry->last_updated = time(NULL);
@@ -164,6 +168,7 @@ int sr_rip_update_route(struct sr_instance* sr,
             }
             //Si la entrada viene de otro origen
             else if ((entry != NULL) && (entry->learned_from != src_ip)) {
+                printf("Entrada viene de un origen distinto\n");
                 // Reemplaza la ruta si la nueva métrica es mejor
                 if (entry->metric > metrica_calculada) {
                     entry->gw.s_addr  = src_ip;
