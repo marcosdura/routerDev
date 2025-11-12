@@ -242,7 +242,7 @@ void sr_handle_ip_packet(struct sr_instance *sr,
     } else if (cabezal->ip_p == ip_protocol_udp) {
       printf("Es UDP\n");
       sr_udp_hdr_t *udp_hdr = (sr_udp_hdr_t *) (packet + sizeof(sr_ethernet_hdr_t) + sizeof(sr_ip_hdr_t));
-      if (udp_hdr->dst_port == RIP_PORT) {
+      if (ntohs(udp_hdr->dst_port) == RIP_PORT) {
         int rip_off = sizeof(sr_ethernet_hdr_t) + sizeof(sr_ip_hdr_t) + sizeof(sr_udp_hdr_t);
         
         sr_handle_rip_packet(
