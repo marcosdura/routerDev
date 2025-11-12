@@ -92,10 +92,10 @@ int sr_rip_update_route(struct sr_instance* sr,
      */
     int res;
     
-    uint32_t metrica_recibida = rte->metric;
-    uint32_t next_hop_recibido = rte->next_hop;
-    uint32_t ip_destino = rte->ip;
-    uint32_t mask_recibida = rte->mask;
+    uint32_t metrica_recibida = ntohl(rte->metric);
+    uint32_t next_hop_recibido = ntohl(rte->next_hop);
+    uint32_t ip_destino = ntohl(rte->ip);
+    uint32_t mask_recibida = ntohl(te->mask);
 
     //busco en la rt
     struct sr_rt *entry = buscar_ip_en_tabla(sr->routing_table, ip_destino);
@@ -121,9 +121,9 @@ int sr_rip_update_route(struct sr_instance* sr,
         //agrego una entrada
         printf("Agregando nueva entrada a la tabla:\n");
         sr_add_rt_entry(sr,
-                        (struct in_addr) { ip_destino },    /* destino */
-                        (struct in_addr) { src_ip },        /* next-hop debe ser la del router por letra */
-                        (struct in_addr) { mask_recibida }, /* máscara */
+                        (struct in_addr) { htonl(ip_destino) },    /* destino */
+                        (struct in_addr) { src_ip },               /* next-hop debe ser la del router por letra */
+                        (struct in_addr) { htonl(mask_recibida) }, /* máscara */
                         in_ifname,             /* nombre de interfaz */
                         metrica_calculada,     /* métrica RIP */
                         0,                     /* etiqueta de ruta */
@@ -162,7 +162,7 @@ int sr_rip_update_route(struct sr_instance* sr,
             res = 1;
         }
         // Si la métrica es igual y el next-hop coincide, refresca la entrada
-        if ((entry->metric == metrica_calculada) && (entry->gw.s_addr == next_hop_recibido)) {
+        if ((entry->metric == metrica_calculada) && (ntohl(entry->gw.s_addr) == next_hop_recibido)) {
             entry->last_updated = time(NULL);
 
             res = 0;
@@ -181,6 +181,7 @@ void triggered_update_imp_tabla(struct sr_instance* sr){
         iface = iface->next;
     }
 }
+
 void sr_handle_rip_packet(struct sr_instance* sr,
                           const uint8_t* packet,
                           unsigned int pkt_len,
@@ -286,17 +287,17 @@ void sr_rip_send_response(struct sr_instance* sr, struct sr_if* interfaz, uint32
         //         y que routing_table_len <= 25
         if (iter->valid) {
             entry->family_identifier = htons(2);
-            entry->route_tag = iter->route_tag;
+            entry->route_tag = htons(iter->route_tag);
             entry->ip = iter->dest.s_addr;
             entry->mask = iter->mask.s_addr;
             entry->next_hop = 0;
 
             if (iter->learned_from == ipDst) {
-                entry->metric = INFINITY;
+                entry->metric = htonl(INFINITY);
             } else if (iter->metric + interfaz->cost > INFINITY) {
-                entry->metric = INFINITY;
+                entry->metric = htonl(INFINITY);
             } else {
-                entry->metric = iter->metric + interfaz->cost;
+                entry->metric = htonl(iter->metric + interfaz->cost);
             }
         }
     }
