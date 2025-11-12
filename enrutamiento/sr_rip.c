@@ -379,7 +379,7 @@ void* sr_rip_send_requests(void* arg) {
         udp_hdr->checksum = 0;
 
         sr_rip_packet_t *rip_packet = (sr_rip_packet_t *) (paquete + sizeof(sr_ethernet_hdr_t) + sizeof(sr_ip_hdr_t) + sizeof(sr_udp_hdr_t));
-        rip_packet->command = RIP_COMMAND_RESPONSE;
+        rip_packet->command = RIP_COMMAND_REQUEST;
         rip_packet->version = RIP_VERSION;
         rip_packet->zero = 0;
         sr_rip_entry_t *entry = rip_packet->entries;
