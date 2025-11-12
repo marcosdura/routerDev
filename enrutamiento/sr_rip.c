@@ -160,11 +160,16 @@ int sr_rip_update_route(struct sr_instance* sr,
             // Si la entrada fue aprendida del mismo vecino
             else if ((entry != NULL) && (entry->learned_from == src_ip)) {
                 printf("Entrada aprendida del mismo vecino\n");
-                entry->gw.s_addr = src_ip;
-                entry->metric = metrica_calculada;
+                if ((entry->metric != metrica_calculada) || (entry->gw.s_addr != src_ip)) {
+                    entry->metric = metrica_calculada;
+                    entry->gw.s_addr = src_ip;
+                    res = 1;
+                }
+                else {
+                    res = 0;
+                }
                 entry->last_updated = time(NULL);
 
-                res = 1;
             }
             //Si la entrada viene de otro origen
             else if ((entry != NULL) && (entry->learned_from != src_ip)) {
