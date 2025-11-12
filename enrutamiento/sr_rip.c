@@ -95,7 +95,7 @@ int sr_rip_update_route(struct sr_instance* sr,
     uint32_t metrica_recibida = ntohl(rte->metric);
     uint32_t next_hop_recibido = ntohl(rte->next_hop);
     uint32_t ip_destino = ntohl(rte->ip);
-    uint32_t mask_recibida = ntohl(te->mask);
+    uint32_t mask_recibida = ntohl(rte->mask);
 
     //busco en la rt
     struct sr_rt *entry = buscar_ip_en_tabla(sr->routing_table, ip_destino);
