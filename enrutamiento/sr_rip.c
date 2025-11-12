@@ -93,7 +93,7 @@ int sr_rip_update_route(struct sr_instance* sr,
     printf("Actualizo entrada a la tabla:\n");
 
     
-     int res;
+    int res;
     
     uint32_t metrica_recibida = ntohl(rte->metric);
     uint32_t next_hop_recibido = ntohl(rte->next_hop);
@@ -199,6 +199,8 @@ void sr_handle_rip_packet(struct sr_instance* sr,
 {
     printf("Es un paquete RIP\n");
     sr_rip_packet_t* rip_packet = (struct sr_rip_packet_t*) (packet + rip_off);
+    print_rip((uint8_t) rip_packet);
+
     sr_ip_hdr_t* ip_hdr = (sr_ip_hdr_t *) (packet + ip_off);
 
     /* Validar paquete RIP */
