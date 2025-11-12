@@ -158,7 +158,11 @@ int sr_rip_update_route(struct sr_instance* sr,
         // Reemplaza la ruta si la nueva métrica es mejor
         if (entry->metric > metrica_calculada) {
             entry->gw.s_addr  = src_ip;
-            //?deberia actualizar el timestamp?
+             
+            //no lo dice pero creo que hay que actualizarlo
+            entry->metric = metrica_calculada;
+            entry->last_updated = time(NULL);
+
             res = 1;
         }
         // Si la métrica es igual y el next-hop coincide, refresca la entrada
