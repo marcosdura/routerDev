@@ -323,7 +323,7 @@ void sr_rip_send_response(struct sr_instance* sr, struct sr_if* interfaz, uint32
             entry->mask = iter->mask.s_addr;
             entry->next_hop = 0;
 
-            if (iter->learned_from == ipDst) {
+            if (iter->learned_from == htonl(ipDst)) {
                 entry->metric = htonl(INFINITY);
             } else if (iter->metric + interfaz->cost > INFINITY) {
                 entry->metric = htonl(INFINITY);
