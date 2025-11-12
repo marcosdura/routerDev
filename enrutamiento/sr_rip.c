@@ -182,6 +182,8 @@ int sr_rip_update_route(struct sr_instance* sr,
                 if (entry->metric > metrica_calculada) {
                     printf("Metrica es mejor, actualizo\n");
                     entry->gw.s_addr  = src_ip;
+                    entry->learned_from = src_ip;
+                    strcpy(entry->interface, in_ifname);
                     
                     //no lo dice pero creo que hay que actualizarlo
                     entry->metric = metrica_calculada;
@@ -338,7 +340,7 @@ void sr_rip_send_response(struct sr_instance* sr, struct sr_if* interfaz, uint32
             entry->mask = iter->mask.s_addr;
             entry->next_hop = 0;
 
-            if (iter->learned_from == htonl(ipDst)) {
+            if (strcpy(iter->interface, interfaz)) {
                 entry->metric = htonl(INFINITY);
             } else if (iter->metric + interfaz->cost > INFINITY) {
                 entry->metric = htonl(INFINITY);
