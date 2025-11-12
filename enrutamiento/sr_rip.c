@@ -222,7 +222,7 @@ void sr_handle_rip_packet(struct sr_instance* sr,
         int huboCambio = 0;
         /* seria num entries o num entries + 1?*/
         while (i < num_entries) {
-            huboCambio = ( huboCambio || sr_rip_update_route(sr, &rip_packet->entries[i], ip_hdr->ip_src /* Cambiar a host? */,in_ifname) );
+            huboCambio = ( sr_rip_update_route(sr, &rip_packet->entries[i], ip_hdr->ip_src /* Cambiar a host? */,in_ifname) ||huboCambio );
             i++;
         }
     
