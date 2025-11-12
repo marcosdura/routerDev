@@ -102,6 +102,12 @@ void sr_send_icmp_error_packet(uint8_t type,
   sr_ethernet_hdr_t *eth_hdr_src = (sr_ethernet_hdr_t *) ipPacket;
 
   struct sr_rt *entrada_rt = buscar_ip_en_tabla(sr->routing_table, ipDst);
+
+  if (entrada_rt == NULL) {
+    printf("No tengo la entrada\n");
+    return;
+  }
+
   struct sr_if *interfaz = sr_get_interface(sr, entrada_rt->interface);
 
   int len;
@@ -218,7 +224,7 @@ void sr_handle_ip_packet(struct sr_instance *sr,
      con ip_dst y tiene el prefijo más largo */
   struct sr_rt* entrada_rt = buscar_ip_en_tabla(sr->routing_table, ip_dst);
 
-  if (hay_interfaz == 0 && entrada_rt == NULL) {
+  if (hay_interfaz == 0 && entrada_rt == NULL && ip_dst != RIP_IP) {
     printf("No es para mí ni se para donde mandarlo\n");
     sr_send_icmp_error_packet(3, 0, sr, ip_src, packet);
   } else if (hay_interfaz != 0 || ip_dst == RIP_IP) {
