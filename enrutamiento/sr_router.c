@@ -53,6 +53,9 @@ void sr_init(struct sr_instance* sr)
 } /* -- sr_init -- */
 
 
+/* ###################################### */
+
+
 struct sr_rt *buscar_ip_en_tabla(struct sr_rt *rt, uint32_t ip_dst) {
   /* entrada_rt representa la entrada de la tabla de enrutamiento que coincide
      con ip_dst y tiene el prefijo más largo */
@@ -75,6 +78,9 @@ struct sr_rt *buscar_ip_en_tabla(struct sr_rt *rt, uint32_t ip_dst) {
 }
 
 
+/* ###################################### */
+
+
 /* para entender guiarse en el pseudo*/
 int buscarEnCache(uint32_t ip, struct sr_instance *sr, uint8_t mac_out[ETHER_ADDR_LEN], uint8_t *packet, unsigned int packet_len, char *iface){
   struct sr_arpentry *entry = sr_arpcache_lookup(&sr->cache, ip);
@@ -90,6 +96,10 @@ int buscarEnCache(uint32_t ip, struct sr_instance *sr, uint8_t mac_out[ETHER_ADD
   handle_arpreq(sr, req);
   return 0;
 }
+
+
+/* ###################################### */
+
 
 /* Envía un paquete ICMP de error */
 void sr_send_icmp_error_packet(uint8_t type,
@@ -190,6 +200,10 @@ void sr_send_icmp_error_packet(uint8_t type,
   sr_send_packet(sr, paquete, len, interfaz->name);
   free(paquete);
 } /* -- sr_send_icmp_error_packet -- */
+
+
+/* ###################################### */
+
 
 void sr_handle_ip_packet(struct sr_instance *sr,
         uint8_t *packet /* lent */,
@@ -303,6 +317,9 @@ void sr_handle_ip_packet(struct sr_instance *sr,
 }
   
 
+/* ###################################### */
+
+
 /* Gestiona la llegada de un paquete ARP*/
 void sr_handle_arp_packet(struct sr_instance *sr,
         uint8_t *packet /* lent */,
@@ -383,6 +400,10 @@ void sr_handle_arp_packet(struct sr_instance *sr,
   free(srcAddr);
   free(destAddr);
 }
+
+
+
+/* ###################################### */
 
 
 /*

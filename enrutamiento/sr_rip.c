@@ -57,6 +57,10 @@ int sr_rip_validate_packet(sr_rip_packet_t* packet, unsigned int len) {
     return 1;
 }
 
+
+/* ###################################### */
+
+
 int sr_rip_update_route(struct sr_instance* sr,
                         const struct sr_rip_entry_t* rte,
                         uint32_t src_ip,
@@ -193,15 +197,16 @@ int sr_rip_update_route(struct sr_instance* sr,
                     res = 0;
                 }
             }
-        
-        
-    
     }
     pthread_mutex_unlock(&rip_metadata_lock);
 
 
     return res;
 }
+
+
+/* ###################################### */
+
 
 void triggered_update_imp_tabla(struct sr_instance* sr){
     printf("Enviando trigger update...\n");
@@ -212,6 +217,10 @@ void triggered_update_imp_tabla(struct sr_instance* sr){
         iface = iface->next;
     }
 }
+
+
+/* ###################################### */
+
 
 void sr_handle_rip_packet(struct sr_instance* sr,
                           const uint8_t* packet,
@@ -256,6 +265,10 @@ void sr_handle_rip_packet(struct sr_instance* sr,
         }
     }
 }
+
+
+/* ###################################### */
+
 
 void sr_rip_send_response(struct sr_instance* sr, struct sr_if* interfaz, uint32_t ipDst) {
     
@@ -362,6 +375,10 @@ void sr_rip_send_response(struct sr_instance* sr, struct sr_if* interfaz, uint32
     free(paquete);
 }
 
+
+/* ###################################### */
+
+
 void* sr_rip_send_requests(void* arg) {
     sleep(3); /* Esperar a que se inicialice todo */
     struct sr_instance* sr = arg;
@@ -432,6 +449,9 @@ void* sr_rip_send_requests(void* arg) {
 
     return NULL;
 }
+
+
+/* ###################################### */
 
 
 /* Periodic advertisement thread */
@@ -505,6 +525,10 @@ void* sr_rip_periodic_advertisement(void* arg) {
     return NULL;
 }
 
+
+/* ###################################### */
+
+
 /* Chequea las rutas y marca las que expiran por timeout */
 void* sr_rip_timeout_manager(void* arg) {
     struct sr_instance* sr = arg;
@@ -544,6 +568,10 @@ void* sr_rip_timeout_manager(void* arg) {
 
     return NULL;
 }
+
+
+/* ###################################### */
+
 
 /* Chequea las rutas marcadas como garbage collection y las elimina si expira el timer */
 void* sr_rip_garbage_collection_manager(void* arg) {
@@ -600,6 +628,10 @@ void* sr_rip_garbage_collection_manager(void* arg) {
 
     return NULL;
 }
+
+
+/* ###################################### */
+
 
 /* Inicialización subsistema RIP */
 int sr_rip_init(struct sr_instance* sr) {
