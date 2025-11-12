@@ -101,6 +101,8 @@ int sr_rip_update_route(struct sr_instance* sr,
     uint32_t mask_recibida = ntohl(rte->mask);
 
     //busco en la rt
+    pthread_mutex_lock(&rip_metadata_lock);
+
     struct sr_rt *entry = buscar_ip_en_tabla(sr->routing_table, ip_destino);
 
     //Si la métrica anunciada es >= 16
@@ -117,6 +119,9 @@ int sr_rip_update_route(struct sr_instance* sr,
     }
 
     struct sr_if* interfaz = sr_get_interface(sr, in_ifname);
+    if (!interfaz) {
+        return -1;
+    }
     uint32_t metrica_calculada = metrica_recibida + interfaz->cost;
 
     // Si la ruta no existe
@@ -175,6 +180,8 @@ int sr_rip_update_route(struct sr_instance* sr,
             res = 0;
         }
     }
+    pthread_mutex_unlock(&rip_metadata_lock);
+
 
     return res;
 }
@@ -506,6 +513,7 @@ void* sr_rip_timeout_manager(void* arg) {
                 tabla_enrut->metric = INFINITY;
                 tabla_enrut->garbage_collection_time = time(NULL);
             }
+            tabla_enrut = tabla_enrut->next;
         }
         pthread_mutex_unlock(&rip_metadata_lock);
 
