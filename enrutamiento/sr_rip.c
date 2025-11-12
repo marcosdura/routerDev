@@ -176,6 +176,7 @@ int sr_rip_update_route(struct sr_instance* sr,
                 printf("Entrada viene de un origen distinto\n");
                 // Reemplaza la ruta si la nueva métrica es mejor
                 if (entry->metric > metrica_calculada) {
+                    printf("Metrica es mejor, actualizo\n");
                     entry->gw.s_addr  = src_ip;
                     
                     //no lo dice pero creo que hay que actualizarlo
@@ -186,6 +187,7 @@ int sr_rip_update_route(struct sr_instance* sr,
                 }
                 // Si la métrica es igual y el next-hop coincide, refresca la entrada
                 if ((entry->metric == metrica_calculada) && (ntohl(entry->gw.s_addr) == next_hop_recibido)) {
+                    printf("Metrica es igual y el next-hop coinciden, solo refresco\n");
                     entry->last_updated = time(NULL);
 
                     res = 0;
