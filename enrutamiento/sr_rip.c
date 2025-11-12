@@ -543,10 +543,10 @@ void* sr_rip_timeout_manager(void* arg) {
         - Se debe usar el mutex rip_metadata_lock para proteger el acceso concurrente
           a la tabla de enrutamiento.
     */
-    struct sr_rt* tabla_enrut = sr->routing_table;
     int huboCambios = 0;
     while(1) {
         pthread_mutex_lock(&rip_metadata_lock);
+        struct sr_rt* tabla_enrut = sr->routing_table;
         while (tabla_enrut != NULL){
             printf("Todavia no es null...\n\n");
             if (tabla_enrut->learned_from != 0 && difftime(time(NULL),tabla_enrut->last_updated) >= RIP_TIMEOUT_SEC){

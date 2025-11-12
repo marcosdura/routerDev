@@ -85,7 +85,7 @@ void sr_arp_request_send(struct sr_instance *sr, uint32_t ip, char* iface) {
   print_hdr_arp((uint8_t *) arp_hdr);
 
   /* Enviar paquete */
-  sr_send_packet(sr, paquete, largo_paquete, interfaz->name);
+  sr_send_packet(sr, paquete, largo_paquete, iface);
   free(paquete);
   
   printf("$$$ -> Send ARP request processing complete.\n");
