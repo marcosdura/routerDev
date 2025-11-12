@@ -532,7 +532,7 @@ void* sr_rip_periodic_advertisement(void* arg) {
 /* Chequea las rutas y marca las que expiran por timeout */
 void* sr_rip_timeout_manager(void* arg) {
     struct sr_instance* sr = arg;
-    
+    printf("Timeout manager...\n\n");
     /*  - Bucle periódico que espera 1 segundo entre comprobaciones.
         - Recorre la tabla de enrutamiento y para cada ruta dinámica (aprendida de un vecino) que no se haya actualizado
         en el intervalo de timeout (RIP_TIMEOUT_SEC), marca la ruta como inválida, fija su métrica a
@@ -548,6 +548,7 @@ void* sr_rip_timeout_manager(void* arg) {
     while(1) {
         pthread_mutex_lock(&rip_metadata_lock);
         while (tabla_enrut != NULL){
+            printf("Todavia no es null...\n\n");
             if (tabla_enrut->learned_from != 0 && difftime(time(NULL),tabla_enrut->last_updated) >= RIP_TIMEOUT_SEC){
                 huboCambios = 1;
                 tabla_enrut->valid = 0;
@@ -560,6 +561,7 @@ void* sr_rip_timeout_manager(void* arg) {
 
 
         if (huboCambios){
+            printf("Hubo cambios...\n\n");
             triggered_update_imp_tabla(sr);
             /* falta actualizar tabla enrtutamiento*/
         }
