@@ -340,7 +340,7 @@ void sr_rip_send_response(struct sr_instance* sr, struct sr_if* interfaz, uint32
             entry->mask = iter->mask.s_addr;
             entry->next_hop = 0;
 
-            if (strcpy(iter->interface, interfaz)) {
+            if (strcmp(iter->interface, interfaz->name) == 0) {
                 entry->metric = htonl(INFINITY);
             } else if (iter->metric + interfaz->cost > INFINITY) {
                 entry->metric = htonl(INFINITY);
