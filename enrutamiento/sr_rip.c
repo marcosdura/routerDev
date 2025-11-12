@@ -90,7 +90,10 @@ int sr_rip_update_route(struct sr_instance* sr,
      *  -  0: no se realizaron cambios.
      *
      */
-    int res;
+    printf("Actualizo entrada a la tabla:\n");
+
+    
+     int res;
     
     uint32_t metrica_recibida = ntohl(rte->metric);
     uint32_t next_hop_recibido = ntohl(rte->next_hop);
@@ -407,6 +410,9 @@ void* sr_rip_send_requests(void* arg) {
 
 /* Periodic advertisement thread */
 void* sr_rip_periodic_advertisement(void* arg) {
+    printf("Periodic advertisement:\n");
+
+    
     struct sr_instance* sr = arg;
 
     sleep(2); // Esperar a que se inicialice todo
