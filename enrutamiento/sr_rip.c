@@ -199,7 +199,6 @@ void sr_handle_rip_packet(struct sr_instance* sr,
 {
     printf("Es un paquete RIP\n");
     sr_rip_packet_t* rip_packet = (struct sr_rip_packet_t*) (packet + rip_off);
-    print_rip((uint8_t) rip_packet);
 
     sr_ip_hdr_t* ip_hdr = (sr_ip_hdr_t *) (packet + ip_off);
 
@@ -218,6 +217,7 @@ void sr_handle_rip_packet(struct sr_instance* sr,
         printf("Es RIP response\n");
         /* Procesar entries en el paquete de RESPONSE que llegó, se sugiere usar función auxiliar sr_rip_update_route */
         int num_entries = (rip_len - 4) / sizeof(sr_rip_entry_t);
+        print_rip((uint8_t *) rip_packet, (rip_len - 4) / sizeof(sr_rip_entry_t));
         int i = 0;
         int huboCambio = 0;
         /* seria num entries o num entries + 1?*/
