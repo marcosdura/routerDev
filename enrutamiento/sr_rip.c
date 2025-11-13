@@ -169,8 +169,7 @@ int sr_rip_update_route(struct sr_instance* sr,
                 entry->metric = metrica_calculada;
                 entry->gw.s_addr = src_ip;
                 res = 1;
-            }
-            else {
+            } else {
                 res = 0;
             }
             entry->last_updated = time(NULL);
@@ -346,7 +345,7 @@ void sr_rip_send_response(struct sr_instance* sr, struct sr_if* interfaz, uint32
             } else if (iter->metric + interfaz->cost > INFINITY) {
                 entry->metric = htonl(INFINITY);
             } else {
-                entry->metric = htonl(iter->metric + interfaz->cost);
+                entry->metric = htonl(iter->metric);
             }
         }
     }
