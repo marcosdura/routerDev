@@ -208,8 +208,8 @@ int sr_rip_update_route(struct sr_instance* sr,
     pthread_mutex_unlock(&rip_metadata_lock);
 
     if (res == 0) {
-        printf("No hubo cambios\n")
-    };
+        printf("No hubo cambios\n");
+    }
     printf("==========================================\n\n");
     return res;
 }
