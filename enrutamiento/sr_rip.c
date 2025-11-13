@@ -211,12 +211,14 @@ int sr_rip_update_route(struct sr_instance* sr,
 
 
 void triggered_update_imp_tabla(struct sr_instance* sr){
-    printf("Enviando trigger update...\n");
-    struct sr_if* iface = sr->if_list;
-    while (iface != NULL) {
-        sr_rip_send_response(sr, iface, RIP_IP);
-        sr_print_routing_table(sr);
-        iface = iface->next;
+    if (RIP_TRIGGERED_UPDATES) {
+        printf("Enviando trigger update...\n");
+        struct sr_if* iface = sr->if_list;
+        while (iface != NULL) {
+            sr_rip_send_response(sr, iface, RIP_IP);
+            sr_print_routing_table(sr);
+            iface = iface->next;
+        }
     }
 }
 
@@ -340,7 +342,8 @@ void sr_rip_send_response(struct sr_instance* sr, struct sr_if* interfaz, uint32
             entry->mask = iter->mask.s_addr;
             entry->next_hop = 0;
 
-            if (strcmp(iter->interface, interfaz->name) == 0) {
+            if (strcmp(iter->interface, interfaz->name) == 0
+                && RIP_SPLIT_HORIZON) {
                 entry->metric = htonl(INFINITY);
             } else {
                 entry->metric = htonl(iter->metric);
