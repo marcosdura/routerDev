@@ -294,13 +294,12 @@ void sr_rip_send_response(struct sr_instance* sr, struct sr_if* interfaz, uint32
     /* Reservar buffer para paquete completo con cabecera Ethernet */
 
     /* Calcular la cantidad de entradas de la tabla RIP necesarias */
-    pthread_mutex_lock(&rip_metadata_lock);
     int rt_length = 0;
     sr_rip_entry_t entries[25];
 
+    pthread_mutex_lock(&rip_metadata_lock);
     for (struct sr_rt *iter = sr->routing_table; iter != NULL; iter = iter->next) {
-        // NOTA!!: Estoy asumiendo que los valores de rt estan en network
-        //         y que routing_table_len <= 25
+        // Solo incluir entradas válidas de la rt
         if (iter->valid) {
             entries[rt_length].family_identifier = htons(2);
             entries[rt_length].route_tag = htons(iter->route_tag);
@@ -317,6 +316,9 @@ void sr_rip_send_response(struct sr_instance* sr, struct sr_if* interfaz, uint32
 
             rt_length++;
         }
+
+        if (rt_length == 25)
+            break;
     }
     pthread_mutex_unlock(&rip_metadata_lock);
     
