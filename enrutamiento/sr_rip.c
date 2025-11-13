@@ -107,7 +107,7 @@ int sr_rip_update_route(struct sr_instance* sr,
     printf("    Métrica Recibida:   %u\n", metrica_recibida);
     printf("    IP destino:   %u\n", ip_destino);
     printf("    Recibo desde:   %u\n", src_ip);
-    
+
     //busco en la rt
     pthread_mutex_lock(&rip_metadata_lock);
 
@@ -207,9 +207,9 @@ int sr_rip_update_route(struct sr_instance* sr,
     }
     pthread_mutex_unlock(&rip_metadata_lock);
 
-    if (res = 0) {
+    if (res == 0) {
         printf("No hubo cambios\n")
-    }
+    };
     printf("==========================================\n\n");
     return res;
 }
