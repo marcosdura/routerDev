@@ -311,6 +311,8 @@ void sr_handle_ip_packet(struct sr_instance *sr,
 
       uint8_t mac_next_hop[ETHER_ADDR_LEN];
       if (!buscarEnCache(ip_next_hop, sr, mac_next_hop, packet, len, interfaz->name)){
+        free(srcAddr);
+        free(destAddr);
         return;
       }
 

@@ -819,7 +819,8 @@ ARP header
 	sender ip address: 10.0.0.1
 	target hardware address: 0E:6B:6E:66:87:7B
 	target ip address: 10.0.0.2
-ERROR: req == NULL*** -> Received packet of length 42
+ERROR: req == NULL
+*** -> Received packet of length 42
 *** -> Perform validation on the packet.
 **** -> Validate ARP packet.
 *** -> Packet validation complete. Packet is valid.
