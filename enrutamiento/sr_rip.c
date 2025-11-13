@@ -206,7 +206,7 @@ int sr_rip_update_route(struct sr_instance* sr,
         }
     }
     pthread_mutex_unlock(&rip_metadata_lock);
-
+    
     if (res == 0) {
         printf("No hubo cambios\n");
     }
@@ -230,6 +230,8 @@ void triggered_update_imp_tabla(struct sr_instance* sr){
         }
         printf("==========================================\n\n");
     }
+    printf("Final de la trigger update")
+    printf("==========================================\n\n");
 }
 
 
