@@ -502,9 +502,14 @@ void* sr_rip_periodic_advertisement(void* arg) {
         network.s_addr = ip.s_addr & mask.s_addr;
         uint8_t metric = int_temp->cost ? int_temp->cost : 1;
 
-        for (struct sr_rt* it = sr->routing_table; it; it = it->next) {
-        if (it->dest.s_addr == network.s_addr && it->mask.s_addr == mask.s_addr)
-            sr_del_rt_entry(&sr->routing_table, it);
+        for (struct sr_rt* it = sr->routing_table; it;) {
+            if (it->dest.s_addr == network.s_addr && it->mask.s_addr == mask.s_addr) {
+                struct sr_rt* aux = it;
+                it = it->next
+                sr_del_rt_entry(&sr->routing_table, aux);
+            } else {
+                it = it->next;
+            }
         }
         Debug("-> RIP: Adding the directly connected network [%s, ", inet_ntoa(network));
         Debug("%s] to the routing table\n", inet_ntoa(mask));
