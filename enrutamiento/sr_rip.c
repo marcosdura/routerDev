@@ -551,7 +551,6 @@ void* sr_rip_timeout_manager(void* arg) {
         pthread_mutex_lock(&rip_metadata_lock);
         struct sr_rt* tabla_enrut = sr->routing_table;
         while (tabla_enrut != NULL){
-            printf("Todavia no es null...\n\n");
             if (tabla_enrut->learned_from != 0 && difftime(time(NULL),tabla_enrut->last_updated) >= RIP_TIMEOUT_SEC){
                 huboCambios = 1;
                 tabla_enrut->valid = 0;
