@@ -94,15 +94,19 @@ int sr_rip_update_route(struct sr_instance* sr,
      *  -  0: no se realizaron cambios.
      *
      */
+    printf("==========================================\n");
     printf("Actualizo entrada a la tabla:\n");
 
-    
     int res = 0;
     
     uint32_t metrica_recibida = ntohl(rte->metric);
     uint32_t next_hop_recibido = ntohl(rte->next_hop);
     uint32_t ip_destino = ntohl(rte->ip);
     uint32_t mask_recibida = ntohl(rte->mask);
+
+    printf("    Métrica Recibida:   %u\n", metrica_recibida);
+    printf("    IP destino:   %u\n", ip_destino);
+    printf("    Recibo desde:   %u\n", src_ip);
 
     //busco en la rt
     pthread_mutex_lock(&rip_metadata_lock);
@@ -111,7 +115,7 @@ int sr_rip_update_route(struct sr_instance* sr,
 
     //Si la métrica anunciada es >= 16
     if (metrica_recibida >= 16) {
-        printf("Metrica recibida >= 16\n");
+        printf("Metrica recibida mayor a 16, marco como invalida\n\n");
         /*Si ya existe una ruta coincidente aprendida desde el mismo vecino, marca la ruta
           como inválida, pone métrica a INFINITY y fija el tiempo de garbage collection.*/
         if ((entry != NULL) && (entry->learned_from == src_ip)) {
@@ -126,16 +130,17 @@ int sr_rip_update_route(struct sr_instance* sr,
     struct sr_if* interfaz = sr_get_interface(sr, in_ifname);
     if (!interfaz) {
         printf("ERROR: No tengo la interfaz\n");
+        printf("==========================================\n\n");
         return 0;
     }
     uint32_t metrica_calculada = metrica_recibida + interfaz->cost;
 
     if (metrica_calculada < INFINITY) {
-        printf("Metrica calculada < 16\n");
+        printf("Metrica calculada menor a 16:   %u\n\n", metrica_calculada);
         // Si la ruta no existe
         if (entry == NULL) {
             //agrego una entrada
-            printf("Agregando nueva entrada a la tabla:\n");
+            printf("    Agregando nueva entrada a la tabla:\n");
             sr_add_rt_entry(sr,
                             (struct in_addr) { htonl(ip_destino) },    /* destino */
                             (struct in_addr) { src_ip },               /* next-hop debe ser la del router por letra */
@@ -152,7 +157,7 @@ int sr_rip_update_route(struct sr_instance* sr,
         } 
         // Si la entrada existe pero está inválida
         else if ((entry != NULL) && (entry->valid == 0)) {
-            printf("Entrada existe pero está inválida\n");
+            printf("    Entrada existe pero está inválida\n");
             entry->valid = 1;
             entry->metric = metrica_calculada;
             entry->learned_from  = src_ip;
@@ -164,7 +169,7 @@ int sr_rip_update_route(struct sr_instance* sr,
         } 
         // Si la entrada fue aprendida del mismo vecino
         else if ((entry != NULL) && (entry->learned_from == src_ip)) {
-            printf("Entrada aprendida del mismo vecino\n");
+            printf("    Entrada aprendida del mismo vecino\n");
             if ((entry->metric != metrica_calculada) || (entry->gw.s_addr != src_ip)) {
                 entry->metric = metrica_calculada;
                 entry->gw.s_addr = src_ip;
@@ -177,10 +182,10 @@ int sr_rip_update_route(struct sr_instance* sr,
         }
         //Si la entrada viene de otro origen
         else if ((entry != NULL) && (entry->learned_from != src_ip)) {
-            printf("Entrada viene de un origen distinto\n");
+            printf("    Entrada viene de un origen distinto\n");
             // Reemplaza la ruta si la nueva métrica es mejor
             if (entry->metric > metrica_calculada) {
-                printf("Metrica es mejor, actualizo\n");
+                printf("    Metrica es mejor, actualizo\n");
                 entry->gw.s_addr  = src_ip;
                 entry->learned_from = src_ip;
                 strcpy(entry->interface, in_ifname);
@@ -193,7 +198,7 @@ int sr_rip_update_route(struct sr_instance* sr,
             }
             // Si la métrica es igual y el next-hop coincide, refresca la entrada
             if ((entry->metric == metrica_calculada) && (ntohl(entry->gw.s_addr) == next_hop_recibido)) {
-                printf("Metrica es igual y el next-hop coinciden, solo refresco\n");
+                printf("    Metrica es igual y el next-hop coinciden, solo refresco\n");
                 entry->last_updated = time(NULL);
 
                 res = 0;
@@ -202,6 +207,13 @@ int sr_rip_update_route(struct sr_instance* sr,
     }
     pthread_mutex_unlock(&rip_metadata_lock);
 
+<<<<<<< HEAD
+=======
+    if (res == 0) {
+        printf("No hubo cambios\n");
+    }
+    printf("==========================================\n\n");
+>>>>>>> 50d789d2e077e2beaf4f407104beae4ba0b54d91
     return res;
 }
 
@@ -211,6 +223,7 @@ int sr_rip_update_route(struct sr_instance* sr,
 
 void triggered_update_imp_tabla(struct sr_instance* sr){
     if (RIP_TRIGGERED_UPDATES) {
+        printf("==========================================\n");
         printf("Enviando trigger update...\n");
         struct sr_if* iface = sr->if_list;
         while (iface != NULL) {
@@ -218,6 +231,7 @@ void triggered_update_imp_tabla(struct sr_instance* sr){
             sr_print_routing_table(sr);
             iface = iface->next;
         }
+        printf("==========================================\n\n");
     }
 }
 
@@ -233,6 +247,7 @@ void sr_handle_rip_packet(struct sr_instance* sr,
                           unsigned int rip_len,
                           const char* in_ifname)
 {
+    printf("==========================================\n");
     printf("Es un paquete RIP\n");
     sr_rip_packet_t* rip_packet = (struct sr_rip_packet_t*) (packet + rip_off);
 
@@ -245,12 +260,12 @@ void sr_handle_rip_packet(struct sr_instance* sr,
 
     if (rip_packet->command == 1){
         /* es esa ip? */
-        printf("Es RIP request\n");
+        printf("-> Es RIP request\n");
         sr_rip_send_response(sr, interfaz, ntohl(ip_hdr->ip_src));
     }
     /* Si no es un REQUEST, entonces es un RIP_COMMAND_RESPONSE. En caso que no sea un REQUEST o RESPONSE no pasa la validación. */
     else if (rip_packet->command == 2) {
-        printf("Es RIP response\n");
+        printf("-> Es RIP response\n");
         /* Procesar entries en el paquete de RESPONSE que llegó, se sugiere usar función auxiliar sr_rip_update_route */
         int num_entries = (rip_len - 4) / sizeof(sr_rip_entry_t);
         print_rip((uint8_t *) rip_packet, (rip_len - 4) / sizeof(sr_rip_entry_t));
@@ -267,6 +282,7 @@ void sr_handle_rip_packet(struct sr_instance* sr,
             triggered_update_imp_tabla(sr);
         }
     }
+    printf("==========================================\n\n");
 }
 
 
@@ -274,7 +290,8 @@ void sr_handle_rip_packet(struct sr_instance* sr,
 
 
 void sr_rip_send_response(struct sr_instance* sr, struct sr_if* interfaz, uint32_t ipDst) {
-    
+    printf("==========================================\n");
+    printf("Enviando response...\n");
     /* Reservar buffer para paquete completo con cabecera Ethernet */
 
     /* Calcular la cantidad de entradas de la tabla RIP necesarias */
@@ -377,6 +394,8 @@ void sr_rip_send_response(struct sr_instance* sr, struct sr_if* interfaz, uint32
 
     sr_send_packet(sr, paquete, len, interfaz->name);
     free(paquete);
+    printf("==========================================\n\n");
+
 }
 
 
@@ -387,6 +406,8 @@ void* sr_rip_send_requests(void* arg) {
     sleep(3); /* Esperar a que se inicialice todo */
     struct sr_instance* sr = arg;
     struct sr_if* interfaz;
+
+    printf("==========================================\n");
     printf("Enviando requests...\n");
 
     /*Se envia un Request RIP por cada interfaz:*/ 
@@ -451,6 +472,7 @@ void* sr_rip_send_requests(void* arg) {
         free(paquete);
     }
 
+    printf("==========================================\n\n");
     return NULL;
 }
 
@@ -536,7 +558,6 @@ void* sr_rip_periodic_advertisement(void* arg) {
 /* Chequea las rutas y marca las que expiran por timeout */
 void* sr_rip_timeout_manager(void* arg) {
     struct sr_instance* sr = arg;
-    printf("Timeout manager...\n\n");
     /*  - Bucle periódico que espera 1 segundo entre comprobaciones.
         - Recorre la tabla de enrutamiento y para cada ruta dinámica (aprendida de un vecino) que no se haya actualizado
         en el intervalo de timeout (RIP_TIMEOUT_SEC), marca la ruta como inválida, fija su métrica a
@@ -564,7 +585,9 @@ void* sr_rip_timeout_manager(void* arg) {
 
 
         if (huboCambios){
-            printf("Hubo cambios...\n\n");
+            printf("==========================================\n");
+            printf("Hubo cambios en Timeout Manager\n");
+            printf("==========================================\n\n");
             triggered_update_imp_tabla(sr);
             /* falta actualizar tabla enrtutamiento*/
         }
