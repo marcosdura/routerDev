@@ -114,10 +114,10 @@ int sr_rip_update_route(struct sr_instance* sr,
 
     //Si la métrica anunciada es >= 16
     if (metrica_recibida >= 16) {
-        printf("Metrica recibida mayor a 16, marco como invalida\n\n");
         /*Si ya existe una ruta coincidente aprendida desde el mismo vecino, marca la ruta
           como inválida, pone métrica a INFINITY y fija el tiempo de garbage collection.*/
         if ((entry != NULL) && (entry->learned_from == src_ip)) {
+            printf("Metrica recibida mayor a 16, marco como invalida\n\n");
             entry->valid = 0;
             entry->metric = 16;
             entry->garbage_collection_time = 40;
@@ -131,7 +131,7 @@ int sr_rip_update_route(struct sr_instance* sr,
         printf("ERROR: No tengo la interfaz\n");
         printf("==========================================\n\n");
         pthread_mutex_unlock(&rip_metadata_lock);
-        return 0;
+        return res;
     }
     uint32_t metrica_calculada = metrica_recibida + interfaz->cost;
 
@@ -573,8 +573,8 @@ void* sr_rip_timeout_manager(void* arg) {
         - Se debe usar el mutex rip_metadata_lock para proteger el acceso concurrente
           a la tabla de enrutamiento.
     */
-    int huboCambios = 0;
     while(1) {
+        int huboCambios = 0;
         pthread_mutex_lock(&rip_metadata_lock);
         struct sr_rt* tabla_enrut = sr->routing_table;
         while (tabla_enrut != NULL){
