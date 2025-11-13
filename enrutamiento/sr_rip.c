@@ -295,13 +295,32 @@ void sr_rip_send_response(struct sr_instance* sr, struct sr_if* interfaz, uint32
 
     /* Calcular la cantidad de entradas de la tabla RIP necesarias */
     pthread_mutex_lock(&rip_metadata_lock);
-    int routing_table_length = 0;
-    for (struct sr_rt *iter = sr->routing_table; iter != NULL; iter = iter->next) {
-        if (iter->valid)
-            routing_table_length++;
-    }
+    int rt_length = 0;
+    sr_rip_entry_t entries[25];
 
-    int len = sizeof(sr_ethernet_hdr_t) + sizeof(sr_ip_hdr_t) + sizeof(sr_udp_hdr_t) + sizeof(sr_rip_packet_t) + sizeof(sr_rip_entry_t) * routing_table_length;
+    for (struct sr_rt *iter = sr->routing_table; iter != NULL; iter = iter->next) {
+        // NOTA!!: Estoy asumiendo que los valores de rt estan en network
+        //         y que routing_table_len <= 25
+        if (iter->valid) {
+            entries[rt_length].family_identifier = htons(2);
+            entries[rt_length].route_tag = htons(iter->route_tag);
+            entries[rt_length].ip = iter->dest.s_addr;
+            entries[rt_length].mask = iter->mask.s_addr;
+            entries[rt_length].next_hop = 0;
+
+            if (strcmp(iter->interface, interfaz->name) == 0
+                && RIP_SPLIT_HORIZON) {
+                entries[rt_length].metric = htonl(INFINITY);
+            } else {
+                entries[rt_length].metric = htonl(iter->metric);
+            }
+
+            rt_length++;
+        }
+    }
+    pthread_mutex_unlock(&rip_metadata_lock);
+    
+    int len = sizeof(sr_ethernet_hdr_t) + sizeof(sr_ip_hdr_t) + sizeof(sr_udp_hdr_t) + sizeof(sr_rip_packet_t) + sizeof(sr_rip_entry_t) * rt_length;
     uint8_t *paquete = malloc(len);
     
     /* Construir cabecera Ethernet */
@@ -327,8 +346,8 @@ void sr_rip_send_response(struct sr_instance* sr, struct sr_if* interfaz, uint32
     sr_udp_hdr_t *udp_hdr = (sr_udp_hdr_t *) (paquete + sizeof(sr_ethernet_hdr_t) + sizeof(sr_ip_hdr_t));
     udp_hdr->src_port = htons(RIP_PORT);
     udp_hdr->dst_port = htons(RIP_PORT);
-    /* El largo del datagrama es el del header UDP + el paquete RIP + routing_table_length entradas RIP */
-    udp_hdr->length = htons(sizeof(sr_udp_hdr_t) + sizeof(sr_rip_packet_t) + sizeof(sr_rip_entry_t) * routing_table_length);
+    /* El largo del datagrama es el del header UDP + el paquete RIP + rt_length entradas RIP */
+    udp_hdr->length = htons(sizeof(sr_udp_hdr_t) + sizeof(sr_rip_packet_t) + sizeof(sr_rip_entry_t) * rt_length);
     udp_hdr->checksum = 0;
     
     /* Construir paquete RIP con las entradas de la tabla */
@@ -346,27 +365,7 @@ void sr_rip_send_response(struct sr_instance* sr, struct sr_if* interfaz, uint32
     rip_packet->command = RIP_COMMAND_RESPONSE;
     rip_packet->version = RIP_VERSION;
     rip_packet->zero = 0;
-    sr_rip_entry_t *entry = rip_packet->entries;
-
-    for (struct sr_rt *iter = sr->routing_table; iter != NULL; iter = iter->next, entry++) {
-        // NOTA!!: Estoy asumiendo que los valores de rt estan en network
-        //         y que routing_table_len <= 25
-        if (iter->valid) {
-            entry->family_identifier = htons(2);
-            entry->route_tag = htons(iter->route_tag);
-            entry->ip = iter->dest.s_addr;
-            entry->mask = iter->mask.s_addr;
-            entry->next_hop = 0;
-
-            if (strcmp(iter->interface, interfaz->name) == 0
-                && RIP_SPLIT_HORIZON) {
-                entry->metric = htonl(INFINITY);
-            } else {
-                entry->metric = htonl(iter->metric);
-            }
-        }
-    }
-    pthread_mutex_unlock(&rip_metadata_lock);
+    memcpy(rip_packet->entries, entries, rt_length * sizeof(sr_rip_entry_t));
 
     /* Calcular longitudes del paquete */
     /* ? */
@@ -377,7 +376,7 @@ void sr_rip_send_response(struct sr_instance* sr, struct sr_if* interfaz, uint32
     printf("Enviando RIP response:\n");
     print_hdr_ip((uint8_t *) ip_hdr);
     print_hdr_udp((uint8_t *) udp_hdr);
-    print_rip((uint8_t *) rip_packet, routing_table_length);
+    print_rip((uint8_t *) rip_packet, rt_length);
     
     /* Enviar paquete */
     if (ipDst != RIP_IP) {
