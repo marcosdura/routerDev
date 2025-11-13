@@ -108,13 +108,16 @@ void sr_send_icmp_error_packet(uint8_t type,
                               uint32_t ipDst,
                               uint8_t *ipPacket)
 {  
+  printf("******************************************\n");
+  printf("Enviando ICMP:\n");
+
   /*obtengo la interfaz donde se envia el paquete*/
   sr_ethernet_hdr_t *eth_hdr_src = (sr_ethernet_hdr_t *) ipPacket;
 
   struct sr_rt *entrada_rt = buscar_ip_en_tabla(sr->routing_table, ipDst);
 
   if (entrada_rt == NULL) {
-    printf("No tengo la entrada\n");
+    printf("ERROR: No tengo la entrada\n");
     return;
   }
 
@@ -126,6 +129,8 @@ void sr_send_icmp_error_packet(uint8_t type,
   /*si el error es tipo 3*/
   if (type == 3 || type == 11) {
     /*crear un paquete grande*/
+    printf("Es tipo 3 o tipo 11\n");
+
     len = sizeof(sr_ethernet_hdr_t) + sizeof(sr_ip_hdr_t) + sizeof(sr_icmp_t3_hdr_t);
     paquete = (uint8_t *) malloc(len);
     
@@ -143,6 +148,7 @@ void sr_send_icmp_error_packet(uint8_t type,
     uint16_t cksum = icmp3_cksum(icmpHdr, sizeof(sr_icmp_t3_hdr_t));
     icmpHdr->icmp_sum = cksum;
   } else {
+    printf("Es Echo Reply/Request\n");
     sr_ip_hdr_t *ipHdr = (sr_ip_hdr_t *) (ipPacket + sizeof(sr_ethernet_hdr_t));
     len = sizeof(sr_ethernet_hdr_t) + ntohs(ipHdr->ip_len);
 
@@ -199,6 +205,7 @@ void sr_send_icmp_error_packet(uint8_t type,
 
   sr_send_packet(sr, paquete, len, interfaz->name);
   free(paquete);
+  printf("******************************************\n\n");
 } /* -- sr_send_icmp_error_packet -- */
 
 
@@ -214,7 +221,8 @@ void sr_handle_ip_packet(struct sr_instance *sr,
         sr_ethernet_hdr_t *eHdr) {
 
   /* Imprimo el cabezal IP */
-  printf("*** -> It is an IP packet. Print IP header.\n");
+  printf("******************************************\n");
+  printf("Es un paquete IP:\n");
   print_hdr_ip(packet + sizeof(sr_ethernet_hdr_t));
 
   /*
@@ -239,22 +247,22 @@ void sr_handle_ip_packet(struct sr_instance *sr,
   struct sr_rt* entrada_rt = buscar_ip_en_tabla(sr->routing_table, ip_dst);
 
   if (hay_interfaz == 0 && entrada_rt == NULL && ip_dst != RIP_IP) {
-    printf("No es para mí ni se para donde mandarlo\n");
+    printf("  No es para mí ni se para donde mandarlo\n");
     sr_send_icmp_error_packet(3, 0, sr, ip_src, packet);
   } else if (hay_interfaz != 0 || ip_dst == RIP_IP) {
-    printf("Es un paquete para mí, o para la multicast RIP\n");
+    printf("  Es un paquete para mí, o para la multicast RIP\n");
     /* verifico echo request*/
     if (hay_interfaz != 0 && cabezal->ip_p == 1){ 
-      printf("Es ICMP\n");
+      printf("  - Es ICMP\n");
       sr_icmp_t3_hdr_t *icmp_hdr = (sr_icmp_t3_hdr_t *) (packet + sizeof(sr_ip_hdr_t) + sizeof(sr_ethernet_hdr_t));
 
       if (icmp_hdr->icmp_type == 8 && icmp_hdr->icmp_code == 0) {
-        printf("Es echo request\n");
+        printf("  - Es echo request\n");
         /* echo reply*/
         sr_send_icmp_error_packet(0, 0, sr, ip_src, packet);
       }
     } else if (cabezal->ip_p == ip_protocol_udp) {
-      printf("Es UDP\n");
+      printf("  - Es UDP\n");
       sr_udp_hdr_t *udp_hdr = (sr_udp_hdr_t *) (packet + sizeof(sr_ethernet_hdr_t) + sizeof(sr_ip_hdr_t));
       if (ntohs(udp_hdr->dst_port) == RIP_PORT) {
         int rip_off = sizeof(sr_ethernet_hdr_t) + sizeof(sr_ip_hdr_t) + sizeof(sr_udp_hdr_t);
@@ -269,11 +277,11 @@ void sr_handle_ip_packet(struct sr_instance *sr,
           interface
         );
       } else {
-        printf("No es RIP\n");
+        printf("   - No es RIP\n");
         sr_send_icmp_error_packet(3, 3, sr, ip_src, packet);
       }
     } else {
-      printf("Es UDP?\n");
+      printf("   - Es UDP?\n");
       sr_send_icmp_error_packet(3, 3, sr, ip_src, packet);
     }
   } else {
@@ -314,6 +322,8 @@ void sr_handle_ip_packet(struct sr_instance *sr,
 
   free(srcAddr);
   free(destAddr);
+    printf("******************************************\n\n");
+
 }
   
 
@@ -330,7 +340,8 @@ void sr_handle_arp_packet(struct sr_instance *sr,
         sr_ethernet_hdr_t *eHdr) {
 
   /* Imprimo el cabezal ARP */
-  printf("*** -> It is an ARP packet. Print ARP header.\n");
+  printf("******************************************\n");
+  printf("Es un paquete ARP:\n");
   print_hdr_arp(packet + sizeof(sr_ethernet_hdr_t));
 
   /* COLOQUE SU CÓDIGO AQUÍ
@@ -399,6 +410,8 @@ void sr_handle_arp_packet(struct sr_instance *sr,
   }
   free(srcAddr);
   free(destAddr);
+  printf("******************************************\n\n");
+
 }
 
 
