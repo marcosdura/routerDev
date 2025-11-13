@@ -230,7 +230,7 @@ void triggered_update_imp_tabla(struct sr_instance* sr){
         }
         printf("==========================================\n\n");
     }
-    printf("Final de la trigger update")
+    printf("Final de la trigger update");
     printf("==========================================\n\n");
 }
 
