@@ -125,80 +125,81 @@ int sr_rip_update_route(struct sr_instance* sr,
 
     struct sr_if* interfaz = sr_get_interface(sr, in_ifname);
     if (!interfaz) {
-        return -1;
+        printf("ERROR: No tengo la interfaz\n");
+        return 0;
     }
     uint32_t metrica_calculada = metrica_recibida + interfaz->cost;
 
-    if (!(metrica_calculada >= INFINITY)) {
-            printf("Metrica calculada <= 16\n");
-            // Si la ruta no existe
-            if (entry == NULL) {
-                //agrego una entrada
-                printf("Agregando nueva entrada a la tabla:\n");
-                sr_add_rt_entry(sr,
-                                (struct in_addr) { htonl(ip_destino) },    /* destino */
-                                (struct in_addr) { src_ip },               /* next-hop debe ser la del router por letra */
-                                (struct in_addr) { htonl(mask_recibida) }, /* máscara */
-                                in_ifname,             /* nombre de interfaz */
-                                metrica_calculada,     /* métrica RIP */
-                                0,                     /* etiqueta de ruta */
-                                src_ip,                /* IP vecino origen */
-                                time(NULL),            /* timestamp última actualización */
-                                1,                     /* 1 si no expiró por timeout, 0 si expiró */
-                                40);                   /* tiempo para medir en garbage collection */
-                sr_print_routing_table(sr);
-                res = 1;
-            } 
-            // Si la entrada existe pero está inválida
-            else if ((entry != NULL) && (entry->valid == 0)) {
-                printf("Entrada existe pero está inválida\n");
-                entry->valid = 1;
+    if (metrica_calculada < INFINITY) {
+        printf("Metrica calculada < 16\n");
+        // Si la ruta no existe
+        if (entry == NULL) {
+            //agrego una entrada
+            printf("Agregando nueva entrada a la tabla:\n");
+            sr_add_rt_entry(sr,
+                            (struct in_addr) { htonl(ip_destino) },    /* destino */
+                            (struct in_addr) { src_ip },               /* next-hop debe ser la del router por letra */
+                            (struct in_addr) { htonl(mask_recibida) }, /* máscara */
+                            in_ifname,             /* nombre de interfaz */
+                            metrica_calculada,     /* métrica RIP */
+                            0,                     /* etiqueta de ruta */
+                            src_ip,                /* IP vecino origen */
+                            time(NULL),            /* timestamp última actualización */
+                            1,                     /* 1 si no expiró por timeout, 0 si expiró */
+                            40);                   /* tiempo para medir en garbage collection */
+            sr_print_routing_table(sr);
+            res = 1;
+        } 
+        // Si la entrada existe pero está inválida
+        else if ((entry != NULL) && (entry->valid == 0)) {
+            printf("Entrada existe pero está inválida\n");
+            entry->valid = 1;
+            entry->metric = metrica_calculada;
+            entry->learned_from  = src_ip;
+            entry->gw.s_addr  = src_ip;
+            strcpy(entry->interface, in_ifname);
+            entry->last_updated = time(NULL);
+
+            res = 1;
+        } 
+        // Si la entrada fue aprendida del mismo vecino
+        else if ((entry != NULL) && (entry->learned_from == src_ip)) {
+            printf("Entrada aprendida del mismo vecino\n");
+            if ((entry->metric != metrica_calculada) || (entry->gw.s_addr != src_ip)) {
                 entry->metric = metrica_calculada;
-                entry->learned_from  = src_ip;
+                entry->gw.s_addr = src_ip;
+                res = 1;
+            }
+            else {
+                res = 0;
+            }
+            entry->last_updated = time(NULL);
+
+        }
+        //Si la entrada viene de otro origen
+        else if ((entry != NULL) && (entry->learned_from != src_ip)) {
+            printf("Entrada viene de un origen distinto\n");
+            // Reemplaza la ruta si la nueva métrica es mejor
+            if (entry->metric > metrica_calculada) {
+                printf("Metrica es mejor, actualizo\n");
                 entry->gw.s_addr  = src_ip;
+                entry->learned_from = src_ip;
                 strcpy(entry->interface, in_ifname);
+                
+                //no lo dice pero creo que hay que actualizarlo
+                entry->metric = metrica_calculada;
                 entry->last_updated = time(NULL);
 
                 res = 1;
-            } 
-            // Si la entrada fue aprendida del mismo vecino
-            else if ((entry != NULL) && (entry->learned_from == src_ip)) {
-                printf("Entrada aprendida del mismo vecino\n");
-                if ((entry->metric != metrica_calculada) || (entry->gw.s_addr != src_ip)) {
-                    entry->metric = metrica_calculada;
-                    entry->gw.s_addr = src_ip;
-                    res = 1;
-                }
-                else {
-                    res = 0;
-                }
+            }
+            // Si la métrica es igual y el next-hop coincide, refresca la entrada
+            if ((entry->metric == metrica_calculada) && (ntohl(entry->gw.s_addr) == next_hop_recibido)) {
+                printf("Metrica es igual y el next-hop coinciden, solo refresco\n");
                 entry->last_updated = time(NULL);
 
+                res = 0;
             }
-            //Si la entrada viene de otro origen
-            else if ((entry != NULL) && (entry->learned_from != src_ip)) {
-                printf("Entrada viene de un origen distinto\n");
-                // Reemplaza la ruta si la nueva métrica es mejor
-                if (entry->metric > metrica_calculada) {
-                    printf("Metrica es mejor, actualizo\n");
-                    entry->gw.s_addr  = src_ip;
-                    entry->learned_from = src_ip;
-                    strcpy(entry->interface, in_ifname);
-                    
-                    //no lo dice pero creo que hay que actualizarlo
-                    entry->metric = metrica_calculada;
-                    entry->last_updated = time(NULL);
-
-                    res = 1;
-                }
-                // Si la métrica es igual y el next-hop coincide, refresca la entrada
-                if ((entry->metric == metrica_calculada) && (ntohl(entry->gw.s_addr) == next_hop_recibido)) {
-                    printf("Metrica es igual y el next-hop coinciden, solo refresco\n");
-                    entry->last_updated = time(NULL);
-
-                    res = 0;
-                }
-            }
+        }
     }
     pthread_mutex_unlock(&rip_metadata_lock);
 

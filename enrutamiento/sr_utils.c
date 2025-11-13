@@ -243,11 +243,11 @@ void print_rip(uint8_t *buf, int entries_len) {
     fprintf(stderr, "\tRIP entry %d:\n", i + 1);
     fprintf(stderr, "\t\tfamily identifier: %d\n", ntohs(rip_pkt->entries[i].family_identifier));
     fprintf(stderr, "\t\troute_tag: %d\n", ntohs(rip_pkt->entries[i].route_tag));
-    fprintf(stderr, "\t\tip: \n");
+    fprintf(stderr, "\t\tip: ");
     print_addr_ip_int(ntohl(rip_pkt->entries[i].ip));
-    fprintf(stderr, "\t\tmask: \n");
+    fprintf(stderr, "\t\tmask: ");
     print_addr_ip_int(ntohl(rip_pkt->entries[i].mask));
-    fprintf(stderr, "\t\tnext hop: \n");
+    fprintf(stderr, "\t\tnext hop: ");
     print_addr_ip_int(ntohl(rip_pkt->entries[i].next_hop));
     fprintf(stderr, "\t\tmetric: %d\n", ntohl(rip_pkt->entries[i].metric));
   }
