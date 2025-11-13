@@ -22,6 +22,8 @@
 #include "sr_utils.h"
 #include "sr_rip.h"
 
+static pthread_mutex_t rip_metadata_lock = PTHREAD_MUTEX_INITIALIZER;
+
 /*---------------------------------------------------------------------
  * Method: sr_init(void)
  * Scope:  Global
