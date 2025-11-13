@@ -227,6 +227,7 @@ void triggered_update_imp_tabla(struct sr_instance* sr){
         sr_print_routing_table(sr);
         iface = iface->next;
     }
+    printf("Final de la trigger update")
     printf("==========================================\n\n");
 }
 
