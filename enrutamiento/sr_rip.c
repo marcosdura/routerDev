@@ -507,7 +507,7 @@ void* sr_rip_periodic_advertisement(void* arg) {
         for (struct sr_rt* it = sr->routing_table; it;) {
             if (it->dest.s_addr == network.s_addr && it->mask.s_addr == mask.s_addr) {
                 struct sr_rt* aux = it;
-                it = it->next
+                it = it->next;
                 sr_del_rt_entry(&sr->routing_table, aux);
             } else {
                 it = it->next;
