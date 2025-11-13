@@ -108,9 +108,8 @@ int sr_rip_update_route(struct sr_instance* sr,
     printf("    IP destino:   %u\n", ip_destino);
     printf("    Recibo desde:   %u\n", src_ip);
 
-    //busco en la rt
     pthread_mutex_lock(&rip_metadata_lock);
-
+    //busco en la rt
     struct sr_rt *entry = buscar_ip_en_tabla(sr->routing_table, ip_destino);
 
     //Si la métrica anunciada es >= 16
@@ -131,6 +130,7 @@ int sr_rip_update_route(struct sr_instance* sr,
     if (!interfaz) {
         printf("ERROR: No tengo la interfaz\n");
         printf("==========================================\n\n");
+        pthread_mutex_unlock(&rip_metadata_lock);
         return 0;
     }
     uint32_t metrica_calculada = metrica_recibida + interfaz->cost;
