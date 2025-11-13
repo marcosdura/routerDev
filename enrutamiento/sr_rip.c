@@ -202,7 +202,6 @@ int sr_rip_update_route(struct sr_instance* sr,
     }
     pthread_mutex_unlock(&rip_metadata_lock);
 
-
     return res;
 }
 
@@ -279,6 +278,7 @@ void sr_rip_send_response(struct sr_instance* sr, struct sr_if* interfaz, uint32
     /* Reservar buffer para paquete completo con cabecera Ethernet */
 
     /* Calcular la cantidad de entradas de la tabla RIP necesarias */
+    pthread_mutex_lock(&rip_metadata_lock);
     int routing_table_length = 0;
     for (struct sr_rt *iter = sr->routing_table; iter != NULL; iter = iter->next) {
         if (iter->valid)
@@ -350,6 +350,7 @@ void sr_rip_send_response(struct sr_instance* sr, struct sr_if* interfaz, uint32
             }
         }
     }
+    pthread_mutex_unlock(&rip_metadata_lock);
 
     /* Calcular longitudes del paquete */
     /* ? */

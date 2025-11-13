@@ -59,6 +59,7 @@ void sr_init(struct sr_instance* sr)
 struct sr_rt *buscar_ip_en_tabla(struct sr_rt *rt, uint32_t ip_dst) {
   /* entrada_rt representa la entrada de la tabla de enrutamiento que coincide
      con ip_dst y tiene el prefijo más largo */
+  pthread_mutex_lock(&rip_metadata_lock);
   struct sr_rt* entrada_rt = NULL;
   struct sr_rt* iter = rt;
   
@@ -73,6 +74,7 @@ struct sr_rt *buscar_ip_en_tabla(struct sr_rt *rt, uint32_t ip_dst) {
 
     iter = iter->next;
   }
+  pthread_mutex_unlock(&rip_metadata_lock);
 
   return entrada_rt;
 }
