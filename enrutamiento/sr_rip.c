@@ -98,6 +98,13 @@ int sr_rip_update_route(struct sr_instance* sr,
     //printf("Actualizo entrada a la tabla:\n");
 
     int res = 0;
+
+    struct sr_if* interfaz = sr_get_interface(sr, in_ifname);
+    if (!interfaz) {
+        /*printf("ERROR: No tengo la interfaz\n");
+        printf("==========================================\n\n");*/
+        return res;
+    }
     
     uint32_t metrica_recibida = ntohl(rte->metric);
     uint32_t next_hop_recibido = ntohl(rte->next_hop);
@@ -127,14 +134,6 @@ int sr_rip_update_route(struct sr_instance* sr,
 
             res = 1;
         }
-    }
-
-    struct sr_if* interfaz = sr_get_interface(sr, in_ifname);
-    if (!interfaz) {
-        /*printf("ERROR: No tengo la interfaz\n");
-        printf("==========================================\n\n");*/
-        pthread_mutex_unlock(&rip_metadata_lock);
-        return res;
     }
 
     if (metrica_calculada < INFINITY) {
@@ -589,14 +588,9 @@ void* sr_rip_timeout_manager(void* arg) {
 
 
         if (huboCambios){
-            /*printf("==========================================\n");
+            //printf("==========================================\n");
             printf("Hubo cambios en Timeout Manager\n");
-<<<<<<< HEAD
-            printf("==========================================\n\n");
             print_routing_table(sr);
-=======
-            printf("==========================================\n\n");*/
->>>>>>> 96b938ad55f7716567b97f18adf3b8b5aa06ac05
             triggered_update_imp_tabla(sr);
             /* falta actualizar tabla enrtutamiento*/
         }
