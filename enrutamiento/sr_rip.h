@@ -24,9 +24,9 @@
 #define RIP_GARBAGE_COLLECTION_SEC 40
 
 /* Setear a 0 para desactivar triggered updates */
-#define RIP_TRIGGERED_UPDATES 0
+#define RIP_TRIGGERED_UPDATES 1
 /* Setear a 0 para desactivar split horizon con reversa envenenada */
-#define RIP_SPLIT_HORIZON 0
+#define RIP_SPLIT_HORIZON 1
 
 
 struct sr_rip_subsys
