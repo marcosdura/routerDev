@@ -52,11 +52,10 @@ void sr_init(struct sr_instance* sr)
 
 } /* -- sr_init -- */
 
-
 /* ###################################### */
 
-
-struct sr_rt *buscar_ip_en_tabla(struct sr_rt *rt, uint32_t ip_dst) {
+struct sr_rt *buscar_ip_en_tabla(struct sr_rt *rt, uint32_t ip_dst)
+{
   /* entrada_rt representa la entrada de la tabla de enrutamiento que coincide
      con ip_dst y tiene el prefijo más largo */
   struct sr_rt* entrada_rt = NULL;
@@ -77,18 +76,20 @@ struct sr_rt *buscar_ip_en_tabla(struct sr_rt *rt, uint32_t ip_dst) {
   return entrada_rt;
 }
 
-
-/* ###################################### */
-
-
 /* para entender guiarse en el pseudo*/
-int buscarEnCache(uint32_t ip, struct sr_instance *sr, uint8_t mac_out[ETHER_ADDR_LEN], uint8_t *packet, unsigned int packet_len, char *iface){
+/* Devuelve 1 si la MAC está en caché, 0 si no */
+int buscarEnCache(uint32_t ip,
+                  struct sr_instance *sr,
+                  uint8_t mac_out[ETHER_ADDR_LEN],
+                  uint8_t *packet,
+                  unsigned int packet_len,
+                  char *iface)
+{
   struct sr_arpentry *entry = sr_arpcache_lookup(&sr->cache, ip);
 
   if (entry) {
-    /* rellena la mac out */
+    /* Carga la mac_out para devolverla */
     memcpy(mac_out, entry->mac, ETHER_ADDR_LEN);
-    /* esto libera la entry*/
     free(entry);
     return 1;
   } 
@@ -96,7 +97,6 @@ int buscarEnCache(uint32_t ip, struct sr_instance *sr, uint8_t mac_out[ETHER_ADD
   handle_arpreq(sr, req);
   return 0;
 }
-
 
 /* ###################################### */
 
@@ -281,7 +281,7 @@ void sr_handle_ip_packet(struct sr_instance *sr,
         sr_send_icmp_error_packet(3, 3, sr, ip_src, packet);
       }
     } else {
-      printf("   - Es UDP?\n");
+      printf("   - Es TCP?\n");
       sr_send_icmp_error_packet(3, 3, sr, ip_src, packet);
     }
   } else {

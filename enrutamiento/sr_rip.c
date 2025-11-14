@@ -153,7 +153,7 @@ int sr_rip_update_route(struct sr_instance* sr,
                             time(NULL),            /* timestamp última actualización */
                             1,                     /* 1 si no expiró por timeout, 0 si expiró */
                             40);                   /* tiempo para medir en garbage collection */
-            sr_print_routing_table(sr);
+            //sr_print_routing_table(sr);
             res = 1;
         } 
         // Si la entrada existe pero está inválida
@@ -658,7 +658,8 @@ void* sr_rip_garbage_collection_manager(void* arg) {
 
         //si hubo actualizaciones, imprimimos la tabla 
         if (imprimir) {
-            /*sr_print_routing_table(sr);*/
+            printf("Hubo cambios en garbage collector, imprimiendo routing table:\n")
+            print_routing_table(sr);
         }
 
         // semaforo habilitado
