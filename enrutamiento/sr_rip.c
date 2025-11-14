@@ -658,7 +658,7 @@ void* sr_rip_garbage_collection_manager(void* arg) {
 
         //si hubo actualizaciones, imprimimos la tabla 
         if (imprimir) {
-            printf("Hubo cambios en garbage collector, imprimiendo routing table:\n")
+            printf("Hubo cambios en garbage collector, imprimiendo routing table:\n");
             print_routing_table(sr);
         }
 
