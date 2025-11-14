@@ -645,7 +645,7 @@ void* sr_rip_garbage_collection_manager(void* arg) {
                 printf("Garbage Collector eliminando ruta...\n");
                 printf("    Datos de la ruta: \n");
                 printf("        Metrica: %u\n", eliminar->metric);
-                printf("        Es valida: %u\n", eliminar->valida);
+                printf("        Es valida: %u\n", eliminar->valid);
                 printf("        Aprendi de: %u\n", eliminar->learned_from);
                 printf("==========================================\n\n");
 
