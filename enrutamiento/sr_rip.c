@@ -103,6 +103,7 @@ int sr_rip_update_route(struct sr_instance* sr,
     uint32_t next_hop_recibido = ntohl(rte->next_hop);
     uint32_t ip_destino = ntohl(rte->ip);
     uint32_t mask_recibida = ntohl(rte->mask);
+    uint32_t metrica_calculada = metrica_recibida + interfaz->cost;
 
     printf("    Métrica Recibida:   %u\n", metrica_recibida);
     printf("    IP destino:   %u\n", ip_destino);
@@ -112,8 +113,8 @@ int sr_rip_update_route(struct sr_instance* sr,
     //busco en la rt
     struct sr_rt *entry = buscar_ip_en_tabla(sr->routing_table, ip_destino);
 
-    //Si la métrica anunciada es >= 16
-    if (metrica_recibida >= 16) {
+    // Si la métrica calculada es >= 16
+    if (metrica_calculada >= 16) {
         /*Si ya existe una ruta coincidente aprendida desde el mismo vecino, marca la ruta
           como inválida, pone métrica a INFINITY y fija el tiempo de garbage collection.*/
         if ((entry != NULL) && (entry->learned_from == src_ip)) {
@@ -133,7 +134,6 @@ int sr_rip_update_route(struct sr_instance* sr,
         pthread_mutex_unlock(&rip_metadata_lock);
         return res;
     }
-    uint32_t metrica_calculada = metrica_recibida + interfaz->cost;
 
     if (metrica_calculada < INFINITY) {
         printf("Metrica calculada menor a 16:   %u\n\n", metrica_calculada);
@@ -225,13 +225,11 @@ void triggered_update_imp_tabla(struct sr_instance* sr){
         struct sr_if* iface = sr->if_list;
         while (iface != NULL) {
             sr_rip_send_response(sr, iface, RIP_IP);
-            sr_print_routing_table(sr);
             iface = iface->next;
         }
+        printf("Final de la trigger update");
         printf("==========================================\n\n");
     }
-    printf("Final de la trigger update");
-    printf("==========================================\n\n");
 }
 
 
@@ -278,6 +276,7 @@ void sr_handle_rip_packet(struct sr_instance* sr,
     
         /* Si hubo un cambio en la tabla, generar triggered update e imprimir tabla */
         if (huboCambio){
+            print_routing_table(sr);
             triggered_update_imp_tabla(sr);
         }
     }
@@ -298,27 +297,24 @@ void sr_rip_send_response(struct sr_instance* sr, struct sr_if* interfaz, uint32
     sr_rip_entry_t entries[25];
 
     pthread_mutex_lock(&rip_metadata_lock);
-    for (struct sr_rt *iter = sr->routing_table; iter != NULL; iter = iter->next) {
+    for (struct sr_rt *iter = sr->routing_table; iter != NULL || rt_length == 25; iter = iter->next) {
         // Solo incluir entradas válidas de la rt
-        if (iter->valid) {
-            entries[rt_length].family_identifier = htons(2);
-            entries[rt_length].route_tag = htons(iter->route_tag);
-            entries[rt_length].ip = iter->dest.s_addr;
-            entries[rt_length].mask = iter->mask.s_addr;
-            entries[rt_length].next_hop = 0;
+        entries[rt_length].family_identifier = htons(2);
+        entries[rt_length].route_tag = htons(iter->route_tag);
+        entries[rt_length].ip = iter->dest.s_addr;
+        entries[rt_length].mask = iter->mask.s_addr;
+        entries[rt_length].next_hop = 0;
 
-            if (strcmp(iter->interface, interfaz->name) == 0
-                && RIP_SPLIT_HORIZON) {
-                entries[rt_length].metric = htonl(INFINITY);
-            } else {
-                entries[rt_length].metric = htonl(iter->metric);
-            }
-
-            rt_length++;
+        if (!iter->valid) {
+            entries[rt_length].metric = htonl(INFINITY);
+        } else if (strcmp(iter->interface, interfaz->name) == 0
+            && RIP_SPLIT_HORIZON) {
+            entries[rt_length].metric = htonl(INFINITY);
+        } else {
+            entries[rt_length].metric = htonl(iter->metric);
         }
 
-        if (rt_length == 25)
-            break;
+        rt_length++;
     }
     pthread_mutex_unlock(&rip_metadata_lock);
     
@@ -593,6 +589,7 @@ void* sr_rip_timeout_manager(void* arg) {
             printf("==========================================\n");
             printf("Hubo cambios en Timeout Manager\n");
             printf("==========================================\n\n");
+            print_routing_table(sr);
             triggered_update_imp_tabla(sr);
             /* falta actualizar tabla enrtutamiento*/
         }
