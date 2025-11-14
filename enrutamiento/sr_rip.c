@@ -633,13 +633,21 @@ void* sr_rip_garbage_collection_manager(void* arg) {
         int imprimir = 0;
 
         while (actual != NULL) {
-            //* estén marcadas como inválidas (valid == 0) y
+            //* elimino las que estén marcadas como inválidas (valid == 0) y
             //* lleven más tiempo en garbage collection que RIP_GARBAGE_COLLECTION_SEC (current_time >= garbage_collection_time + RIP_GARBAGE_COLLECTION_SEC).
             if (actual->valid == 0 && (tiempo >= (actual->garbage_collection_time + RIP_GARBAGE_COLLECTION_SEC))) {
                 // hay que imprimir la tabla
                 imprimir = 1;
                 eliminar = actual;
                 actual = actual->next;
+
+                printf("==========================================\n");
+                printf("Garbage Collector eliminando ruta...\n");
+                printf("    Datos de la ruta: \n");
+                printf("        Metrica: %u\n", eliminar->metric);
+                printf("        Es valida: %u\n", eliminar->valida);
+                printf("        Aprendi de: %u\n", eliminar->learned_from);
+                printf("==========================================\n\n");
 
                 // eliminar la entrada de la tabla
                 sr_del_rt_entry(&sr->routing_table, eliminar);
@@ -650,13 +658,13 @@ void* sr_rip_garbage_collection_manager(void* arg) {
             }
         }
 
-        // semaforo habilitado
-        pthread_mutex_unlock(&rip_metadata_lock);
-
         //si hubo actualizaciones, imprimimos la tabla 
         if (imprimir) {
             sr_print_routing_table(sr);
         }
+
+        // semaforo habilitado
+        pthread_mutex_unlock(&rip_metadata_lock);
     }
 
     return NULL;
