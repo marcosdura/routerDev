@@ -16,7 +16,7 @@
 /*
 	Envía una solicitud ARP.
 */
-
+void sr_arp_request_send(struct sr_instance *sr, uint32_t ip, char* iface) {
 
   printf("$$$ -> Send ARP request.\n");
 
