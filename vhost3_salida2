@@ -1,0 +1,211 @@
+Using VNS sr stub code revised 2009-10-14 (rev 0.20)
+Loading routing table
+---------------------------------------------
+ *warning* Routing table empty
+---------------------------------------------
+Client redes connecting to Server 127.0.0.1:8888
+
+Requesting topology 300
+
+successfully authenticated as redes
+Loading routing table
+---------------------------------------------
+ *warning* Routing table empty
+---------------------------------------------
+Periodic advertisement:
+Speed: 0
+
+	Hardware Address:
+f6:b4:6f:19:98:d3
+
+IP: 10.0.1.2
+
+Subnet: 0.0.0.0
+
+Mask: 255.255.255.0
+
+Speed: 0
+
+	Hardware Address:
+9e:8f:e4:f4:95:ea
+
+IP: 200.100.0.50
+
+Subnet: 0.0.0.0
+
+Mask: 255.255.255.0
+
+Speed: 0
+
+	Hardware Address:
+8a:05:64:02:dd:2c
+
+IP: 10.0.2.2
+
+Subnet: 0.0.0.0
+
+Mask: 255.255.255.0
+
+Router interfaces:
+eth3	HWaddr
+f6:b4:6f:19:98:d3
+
+	inet addr 10.0.1.2
+
+eth2	HWaddr
+9e:8f:e4:f4:95:ea
+
+	inet addr 200.100.0.50
+
+eth1	HWaddr
+8a:05:64:02:dd:2c
+
+	inet addr 10.0.2.2
+
+ <-- Ready to process packets -->
+-> RIP: Adding the directly connected network [10.0.1.0,
+255.255.255.0] to the routing table
+
+-> RIP: Adding the directly connected network [200.100.0.0,
+255.255.255.0] to the routing table
+
+-> RIP: Adding the directly connected network [10.0.2.0,
+255.255.255.0] to the routing table
+
+
+-> RIP: Printing the forwarding table
+
+==========================================================================
+Destination       Gateway           Subnet Mask       Iface   Metric
+-----------       -------           -----------       -----   ----
+10.0.1.0          0.0.0.0           255.255.255.0     eth3    1
+200.100.0.0       0.0.0.0           255.255.255.0     eth2    1
+10.0.2.0          0.0.0.0           255.255.255.0     eth1    1
+==========================================================================
+*** -> Received packet of length 66
+*** -> Perform validation on the packet.
+**** -> Validate IP packet.
+*** -> Packet validation complete. Packet is valid.
+******************************************
+Es un paquete IP:
+==========================================
+Enviando requests...
+IP header:
+eth3
+	version: 4
+	header length: 5
+	type of service: 0
+	length: 52
+	id: 14640
+Enviado a través de eth3
+eth2
+	fragment flag: DF
+	fragment offset: 0
+Enviado a través de eth2
+eth1
+	TTL: 1
+	protocol: 17
+	checksum: 32597
+	source: Enviado a través de eth1
+==========================================
+
+10.0.1.1
+	destination: 224.0.0.9
+  Es un paquete para mí, o para la multicast RIP
+  - Es UDP
+==========================================
+Es un paquete RIP
+-> Es RIP request
+==========================================
+Enviando response...
+Enviando RIP response:
+IP header:
+	version: 4
+	header length: 5
+	type of service: 0
+	length: 92
+	id: 14640
+	fragment flag: DF
+	fragment offset: 0
+	TTL: 1
+	protocol: 17
+	checksum: 24362
+	source: 10.0.1.2
+	destination: 10.0.1.1
+UDP header:
+	source port: 520
+	destination port: 520
+	datagram length: 72
+	checksum: 51718
+RIP packet:
+	command: 2
+	version: 2
+	zero: 0
+	RIP entry 1:
+		family identifier: 2
+		route_tag: 0
+		ip: 10.0.1.0
+		mask: 255.255.255.0
+		next hop: 0.0.0.0
+		metric: 16
+	RIP entry 2:
+		family identifier: 2
+		route_tag: 0
+		ip: 200.100.0.0
+		mask: 255.255.255.0
+		next hop: 0.0.0.0
+		metric: 1
+	RIP entry 3:
+		family identifier: 2
+		route_tag: 0
+		ip: 10.0.2.0
+		mask: 255.255.255.0
+		next hop: 0.0.0.0
+		metric: 1
+End RIP packet
+$$$ -> Send ARP request.
+$$$ -> Send ARP request.
+ETHERNET header:
+	destination: FFETHERNET header:
+	destination: FF:FF:FF:FF:FF:FF:FF
+:FF:FF:FF:FF
+	source: 	source: F6:B4:6F:19:F6:B498:D3
+	type: 2054
+ARP header
+	hardware type: 1
+	protocol type: 2048
+	hardware address length: 6
+	protocol address length: 4
+	opcode: 1
+	sender hardware address: F6:B4:6F:19:98:D3
+	sender ip address: 10.0.1.2
+	target hardware address: FF:FF:FF::6F:19:98:D3
+	type: 2054
+ARP header
+	hardware type: 1
+	protocol type: 2048
+	hardware address length: 6
+	protocol address length: 4
+	opcode: 1
+	sender hardware address: F6:B4:6F:19:98:D3
+	sender ip address: 10.0.1.2
+	target hardware address: FF:FF:FF:FF:FF:FF
+	target ip address: 10.0.1.1
+eth3
+FF:$$$ -> Send ARP request processing complete.
+FF==========================================
+:
+FF******************************************
+
+
+	target ip address: 10.0.1.1
+eth3
+==3082==
+==3082== Process terminating with default action of signal 13 (SIGPIPE)
+==3082==    at 0x4E4A4BD: ??? (syscall-template.S:84)
+==3082==    by 0x4052A0: sr_send_packet (sr_vns_comm.c:604)
+==3082==    by 0x406B94: sr_arp_request_send (sr_arpcache.c:88)
+==3082==    by 0x406C2B: handle_arpreq (sr_arpcache.c:113)
+==3082==    by 0x406D43: sr_arpcache_sweepreqs (sr_arpcache.c:165)
+==3082==    by 0x407556: sr_arpcache_timeout (sr_arpcache.c:386)
+==3082==    by 0x4E416B9: start_thread (pthread_create.c:333)
