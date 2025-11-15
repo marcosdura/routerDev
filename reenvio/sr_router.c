@@ -257,6 +257,8 @@ void sr_handle_ip_packet(struct sr_instance *sr,
 
       uint8_t mac_next_hop[ETHER_ADDR_LEN];
       if (!buscarEnCache(ip_next_hop, sr, mac_next_hop, packet, len, interfaz->name)){
+        free(srcAddr);
+        free(destAddr);
         return;
       }
 
@@ -266,7 +268,8 @@ void sr_handle_ip_packet(struct sr_instance *sr,
     }
   }
 
-  free(packet);
+  free(srcAddr);
+  free(destAddr);
 }
   
 
@@ -326,28 +329,28 @@ void sr_handle_arp_packet(struct sr_instance *sr,
     /* agrego a cache y recibo solicitud para mandar los paquetes */
     struct sr_arpreq *req = sr_arpcache_insert(&sr->cache, cabezal->ar_sha, ntohl(cabezal->ar_sip));
     if (req == NULL) {
-      printf("ERROR: req == NULL");
-      return;
-    }
+      printf("ERROR: req == NULL\n");
+    } else {
+      printf("Enviando todos los paquetes en la cola\n");
+      struct sr_packet *iter = (struct sr_packet *) req->packets;
+      /* mando los paquetes que estaban en la solicitud */
+      while (iter != NULL) {
+        uint8_t *paquete = iter->buf;
+        sr_ethernet_hdr_t *eth_hdr = (sr_ethernet_hdr_t *) paquete;
+        memcpy(eth_hdr->ether_dhost, cabezal->ar_sha, ETHER_ADDR_LEN);
 
-    printf("Enviando todos los paquetes en la cola\n");
-    struct sr_packet *iter = (struct sr_packet *) req->packets;
-    /* mando los paquetes que estaban en la solicitud */
-    while (iter != NULL) {
-      uint8_t *paquete = iter->buf;
-      sr_ethernet_hdr_t *eth_hdr = (sr_ethernet_hdr_t *) paquete;
-      memcpy(eth_hdr->ether_dhost, cabezal->ar_sha, ETHER_ADDR_LEN);
-
-      printf("Enviando paquete:\n");
-      print_hdr_eth(paquete);
-      sr_send_packet(sr, paquete, iter->len, iter->iface);
-      free(paquete);
-      iter = iter->next;
+        printf("Enviando paquete:\n");
+        print_hdr_eth(paquete);
+        sr_send_packet(sr, paquete, iter->len, iter->iface);
+        iter = iter->next;
+      }
+      printf("Todos los paquetes enviados\n");
+      sr_arpreq_destroy(&sr->cache, req);
     }
-    printf("Todos los paquetes enviados\n");
-    sr_arpreq_destroy(&sr->cache, req);
-    free(packet);
   }
+
+  free(srcAddr);
+  free(destAddr);
   
 }
 

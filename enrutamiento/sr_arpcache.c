@@ -112,7 +112,7 @@ void handle_arpreq(struct sr_instance *sr, struct sr_arpreq *req) {
         if (req->times_sent < 5 ){
             sr_arp_request_send(sr, req->ip, req->iface);
             req->times_sent++;
-            req->sent = 0;
+            time(&req->sent);
         } else {
             host_unreachable(sr, req); /* envía ICMP a los paquetes pendientes */
             sr_arpreq_destroy(&sr->cache, req); /* destruye la solicitud */
