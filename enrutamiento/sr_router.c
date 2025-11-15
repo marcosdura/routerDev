@@ -201,8 +201,20 @@ void sr_send_icmp_error_packet(uint8_t type,
 
   printf("%d\n", eth_hdr->ether_type);
   memcpy(eth_hdr->ether_shost, interfaz->addr, ETHER_ADDR_LEN);
-  memcpy(eth_hdr->ether_dhost, eth_hdr_src->ether_shost, ETHER_ADDR_LEN);
 
+  uint32_t ip_next_hop;
+  if (entrada_rt->gw.s_addr == 0) {
+    ip_next_hop = ipDst;
+  } else {
+    ip_next_hop = ntohl(entrada_rt->gw.s_addr);
+  }
+
+  uint8_t mac_next_hop[ETHER_ADDR_LEN];
+  if (!buscarEnCache(ip_next_hop, sr, mac_next_hop, packet, len, interfaz->name)){
+    return;
+  }
+  
+  memcpy(eth_hdr->ether_dhost, mac_next_hop, ETHER_ADDR_LEN);
   sr_send_packet(sr, paquete, len, interfaz->name);
   free(paquete);
   printf("******************************************\n\n");

@@ -97,6 +97,12 @@ void sr_send_icmp_error_packet(uint8_t type,
   sr_ethernet_hdr_t *eth_hdr_src = (sr_ethernet_hdr_t *) ipPacket;
 
   struct sr_rt *entrada_rt = buscar_ip_en_tabla(sr->routing_table, ipDst);
+
+  if (entrada_rt == NULL) {
+    printf("ERROR: No tengo la entrada\n");
+    return;
+  }
+
   struct sr_if *interfaz = sr_get_interface(sr, entrada_rt->interface);
 
   int len;
@@ -165,9 +171,6 @@ void sr_send_icmp_error_packet(uint8_t type,
   ipHdr->ip_len = htons(len - sizeof(sr_ethernet_hdr_t));
   ipHdr->ip_sum = ip_cksum(ipHdr, sizeof(sr_ip_hdr_t));
 
-  print_hdr_ip(paquete + sizeof(sr_ethernet_hdr_t));
-  print_hdr_icmp(paquete + sizeof(sr_ethernet_hdr_t) + sizeof(sr_ip_hdr_t));
-
   /*cargo el cabezal ethernet */
   struct sr_ethernet_hdr *eth_hdr = (struct sr_ethernet_hdr *) paquete;
   eth_hdr->ether_type = htons(ethertype_ip);
@@ -175,6 +178,10 @@ void sr_send_icmp_error_packet(uint8_t type,
   printf("%d\n", eth_hdr->ether_type);
   memcpy(eth_hdr->ether_shost, interfaz->addr, ETHER_ADDR_LEN);
   memcpy(eth_hdr->ether_dhost, eth_hdr_src->ether_shost, ETHER_ADDR_LEN);
+
+  print_hdr_eth(paquete);
+  print_hdr_ip(paquete + sizeof(sr_ethernet_hdr_t));
+  print_hdr_icmp(paquete + sizeof(sr_ethernet_hdr_t) + sizeof(sr_ip_hdr_t));
 
   sr_send_packet(sr, paquete, len, interfaz->name);
   free(paquete);
