@@ -94,8 +94,7 @@ void sr_send_icmp_error_packet(uint8_t type,
                               uint8_t *ipPacket)
 {
   /*obtengo la interfaz donde se envia el paquete*/
-  sr_ethernet_hdr_t *eth_hdr_src = (sr_ethernet_hdr_t *) ipPacket;
-
+  printf("Enviando ICMP\n");
   struct sr_rt *entrada_rt = buscar_ip_en_tabla(sr->routing_table, ipDst);
 
   if (entrada_rt == NULL) {
@@ -153,8 +152,6 @@ void sr_send_icmp_error_packet(uint8_t type,
     ip_hdr->ip_sum = ip_cksum(ip_hdr, sizeof(sr_ip_hdr_t));
   }
 
-  printf("Enviando paquete ICMP\n");
-
   /* creo un header ip */
   sr_ip_hdr_t *ipHdr = (sr_ip_hdr_t *) (paquete + sizeof(sr_ethernet_hdr_t));
   
@@ -171,18 +168,29 @@ void sr_send_icmp_error_packet(uint8_t type,
   ipHdr->ip_len = htons(len - sizeof(sr_ethernet_hdr_t));
   ipHdr->ip_sum = ip_cksum(ipHdr, sizeof(sr_ip_hdr_t));
 
+  print_hdr_ip(paquete + sizeof(sr_ethernet_hdr_t));
+  print_hdr_icmp(paquete + sizeof(sr_ethernet_hdr_t) + sizeof(sr_ip_hdr_t));
+
   /*cargo el cabezal ethernet */
   struct sr_ethernet_hdr *eth_hdr = (struct sr_ethernet_hdr *) paquete;
   eth_hdr->ether_type = htons(ethertype_ip);
 
   printf("%d\n", eth_hdr->ether_type);
   memcpy(eth_hdr->ether_shost, interfaz->addr, ETHER_ADDR_LEN);
-  memcpy(eth_hdr->ether_dhost, eth_hdr_src->ether_shost, ETHER_ADDR_LEN);
 
-  print_hdr_eth(paquete);
-  print_hdr_ip(paquete + sizeof(sr_ethernet_hdr_t));
-  print_hdr_icmp(paquete + sizeof(sr_ethernet_hdr_t) + sizeof(sr_ip_hdr_t));
+  uint32_t ip_next_hop;
+  if (entrada_rt->gw.s_addr == 0) {
+    ip_next_hop = ipDst;
+  } else {
+    ip_next_hop = ntohl(entrada_rt->gw.s_addr);
+  }
 
+  uint8_t mac_next_hop[ETHER_ADDR_LEN];
+  if (!buscarEnCache(ip_next_hop, sr, mac_next_hop, paquete, len, interfaz->name)){
+    return;
+  }
+
+  memcpy(eth_hdr->ether_dhost, mac_next_hop, ETHER_ADDR_LEN);
   sr_send_packet(sr, paquete, len, interfaz->name);
   free(paquete);
 } /* -- sr_send_icmp_error_packet -- */
