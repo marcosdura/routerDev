@@ -93,8 +93,7 @@ int buscarEnCache(uint32_t ip,
     free(entry);
     return 1;
   } 
-  struct sr_arpreq *req = sr_arpcache_queuereq(&sr->cache, ip, packet, packet_len, iface);
-  handle_arpreq(sr, req);
+  sr_arpcache_queuereq(&sr->cache, ip, packet, packet_len, iface);
   return 0;
 }
 
