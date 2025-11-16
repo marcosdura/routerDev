@@ -82,7 +82,6 @@ int buscarEnCache(uint32_t ip, struct sr_instance *sr, uint8_t mac_out[ETHER_ADD
     return 1;
   } 
   struct sr_arpreq *req = sr_arpcache_queuereq(&sr->cache, ip, packet, packet_len, iface);
-  handle_arpreq(sr, req);
   return 0;
 }
 
@@ -242,7 +241,7 @@ void sr_handle_ip_packet(struct sr_instance *sr,
         sr_send_icmp_error_packet(0, 0, sr, ip_src, packet);
       }
     } else {
-      printf("Es UDP\n");
+      printf("Es UDP/TCP\n");
       sr_send_icmp_error_packet(3, 3, sr, ip_src, packet);
     }
   } else {
